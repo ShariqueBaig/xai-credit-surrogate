@@ -183,9 +183,10 @@ svg .grid line { stroke: var(--grid); }
 .bars { display: grid; gap: 8px; }
 .bar { display: grid; gap: 3px; grid-template-columns: minmax(0, 1fr); }
 .bar .lab { min-width: 0; }
+.three > *, .xcol, .bars, .bar { min-width: 0; }
 .bar .lab { font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; }
-.bar .lab span:first-child { min-width: 0; overflow-wrap: anywhere; }
-.bar .lab span:last-child { font-family: var(--f-mono); color: var(--muted); white-space: nowrap; }
+.bar .lab > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.bar .lab > span:last-child { font-family: var(--f-mono); color: var(--muted); white-space: nowrap; }
 .bar .track { height: 8px; position: relative; background: var(--grid); border-radius: 4px; }
 .bar .track .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--faint); }
 .bar .track b { position: absolute; top: 0; bottom: 0; border-radius: 4px; }

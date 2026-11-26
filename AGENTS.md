@@ -105,6 +105,12 @@ XAI Assignment/
       (7) finding-stating chart titles + source lines, (8) hover definitions for terms, (9) presenter mode
       (Present button, arrow keys, Esc). Checked light/dark and 375px phone (no horizontal overflow).
       Extra data from `src/06_web_extras.py` (keys card_sizes, card_hist, gender in data.json; run after 05).
+- [x] **GitHub** (2026-11-26): public repo https://github.com/ShariqueBaig/xai-credit-surrogate (branch main).
+      **Live site (GitHub Pages, main / root):** https://shariquebaig.github.io/xai-credit-surrogate/ (root index.html
+      redirects to site/). To update the live site: edit site/artifact.html, run `python site/build_standalone.py`,
+      commit and push; Pages rebuilds in ~30 s. Also republish artifact.html to the claude.ai artifact if wanted.
+      `outputs/blackbox_preds.parquet` is git-ignored on purpose (all Kaggle labels; competition rules forbid
+      redistribution).
 - [ ] Optional next: repeated seeds for confidence intervals; "fairness" variant without CODE_GENDER;
       then the neural-net version (PTB-XL ECG) if the student wants it.
 
