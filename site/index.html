@@ -272,8 +272,8 @@ footer { padding-block: 40px 64px; border-top: 2px solid var(--ink); color: var(
     <div class="wrap">
       <div class="sec-head">
         <div class="eyebrow">02 · The trade-off</div>
-        <h2>30 boxes reach a rank correlation of 0.81. The last 0.19 costs the black box 137,640 checks.</h2>
-        <p>Every surrogate trained in this project is one dot: how much there is to read (log scale) against how closely it ranks applicants like the black box. The line joins the best model at each size. Hover any dot.</p>
+        <h2>The best scorecard reaches 0.89 with 77 boxes. The black box needs about 1,800 times more checks for the last 0.11.</h2>
+        <p>Every surrogate trained in this project is one dot: how much there is to read (log scale) against how closely it ranks applicants like the black box. The dashed line joins the best surrogate at each size; no model was trained between 77 boxes and the black box, so the chart leaves that range empty. Hover any dot.</p>
       </div>
       <div class="panel">
         <h3 class="ctitle" id="to-title">Rank correlation with the black box against model size</h3>
@@ -1215,51 +1215,71 @@ function tradeoff(D) {
   const sizes = Object.fromEntries((D.card_sizes || []).map(c => [c.k, c.boxes]));
   D.curve.filter(r => r.model === "surrogate_scorecard").forEach(r => pts.push({ fam: "card", size: sizes[r.complexity] ?? r.complexity * 5, rho: r.fidelity_spearman, auc: r.auc_true, lab: `${r.complexity}-line scorecard`, k: r.complexity }));
   const bb = { fam: "bb", size: D.sizes.black_box.splits, rho: 1, auc: D.meta.bb.holdout_auc, lab: "Black box" };
-  // best fidelity at or below each size (the frontier)
+  // best fidelity at or below each size, among surrogates only (the frontier)
   const sorted = pts.slice().sort((a, b) => a.size - b.size); let best = -1; const front = [];
   sorted.forEach(p => { if (p.rho > best) { best = p.rho; front.push(p); } });
-  front.push(bb);
+  const top = front.at(-1);                              // best surrogate overall
   const svg = d3.select("#to-chart");
   const card6 = pts.find(p => p.fam === "card" && p.k === 6), t3 = pts.find(p => p.fam === "tree" && p.k === 3);
-  const all = pts.concat([bb]);
+  const fold = Math.round(bb.size / top.size / 100) * 100, gain = (1 - top.rho).toFixed(2);
   function draw() {
-    const P = ph(), W = P ? 360 : 900, H = P ? 380 : 400, m = P ? { l: 56, r: 14, t: 52, b: 44 } : { l: 56, r: 30, t: 20, b: 46 };
+    const P = ph(), W = P ? 360 : 900, H = P ? 380 : 400, m = P ? { l: 56, r: 14, t: 52, b: 44 } : { l: 56, r: 30, t: 30, b: 46 };
     svg.attr("viewBox", `0 0 ${W} ${H}`).selectAll("*").remove();
-    const x = d3.scaleLog().domain([1, 3e5]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0.55, 1.01]).range([H - m.b, m.t]);
+    const x = d3.scaleLog().domain([0.7, 3e5]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0.55, 1.02]).range([H - m.b, m.t]);
     svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(5)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
     svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(P ? [1, 100, 1e4] : [1, 10, 100, 1e3, 1e4, 1e5]).tickFormat(d => d >= 1e3 ? d / 1e3 + "k" : d).tickSizeOuter(0));
     svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSizeOuter(0));
     svg.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 8).attr("text-anchor", "middle").text(P ? "Things to read (log scale) →" : "Things to read: decision points or point boxes (log scale) →");
     svg.append("text").attr("transform", `translate(${P ? 16 : 12},${(m.t + H - m.b) / 2}) rotate(-90)`).attr("text-anchor", "middle").text(P ? "Rank corr. with black box →" : "Rank correlation with the black box →");
-    svg.append("path").attr("d", d3.line().x(p => x(p.size)).y(p => y(p.rho)).curve(d3.curveMonotoneX)(front)).attr("fill", "none").attr("stroke", "var(--faint)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 4");
-    svg.append("g").selectAll("path").data(all).join("path")
+
+    // black box: a reference line at 1 (it is being compared with itself), plus its own point
+    svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(1)).attr("y2", y(1)).attr("stroke", "var(--bb)").attr("stroke-width", 1.5).attr("stroke-dasharray", "6 4");
+    svg.append("text").attr("x", m.l + 6).attr("y", y(1) - 7).style("fill", "var(--bb)").text(P ? "black box = 1 (by definition)" : "black box = 1, by definition (it is compared with itself)");
+
+    // the empty range between the best surrogate and the black box
+    const xa = x(top.size) + 12, xb = x(bb.size) - 14, ya = y(top.rho);
+    svg.append("line").attr("x1", xa).attr("x2", xb).attr("y1", ya).attr("y2", ya).attr("stroke", "var(--muted)").attr("stroke-width", 1).attr("stroke-dasharray", "2 3");
+    svg.append("line").attr("x1", x(bb.size)).attr("x2", x(bb.size)).attr("y1", ya).attr("y2", y(1) + 10).attr("stroke", "var(--muted)").attr("stroke-width", 1);
+    svg.append("text").attr("x", x(bb.size) - 8).attr("y", (ya + y(1)) / 2 + 4).attr("text-anchor", "end").style("fill", "var(--ink)").style("font-weight", 600).text(`+${gain}`);
+    const xm = x(Math.sqrt(top.size * bb.size));
+    svg.append("text").attr("x", xm).attr("y", ya - 8).attr("text-anchor", "middle").style("fill", "var(--ink)").style("font-weight", 600).text(`≈${fold.toLocaleString("en-US")}× more checks`);
+    if (!P) svg.append("text").attr("x", xm).attr("y", ya + 18).attr("text-anchor", "middle").text("no model was trained in this range");
+
+    // frontier among surrogates only, straight segments between real models
+    svg.append("path").attr("d", d3.line().x(p => x(p.size)).y(p => y(p.rho))(front)).attr("fill", "none").attr("stroke", "var(--faint)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 4");
+    svg.append("g").selectAll("path").data(pts.concat([bb])).join("path")
       .attr("d", p => p.fam === "tree" ? d3.symbol(d3.symbolTriangle, P ? 50 : 70)() : d3.symbol(d3.symbolCircle, p === card6 ? (P ? 180 : 260) : p.fam === "bb" ? (P ? 150 : 200) : (P ? 50 : 70))())
       .attr("transform", p => `translate(${x(p.size)},${y(p.rho)})`)
       .attr("fill", p => p.fam === "bb" ? "var(--bb)" : p === card6 ? "var(--sur)" : "var(--panel)")
       .attr("stroke", p => p.fam === "bb" ? "var(--bb)" : "var(--sur)").attr("stroke-width", 2)
       .on("mousemove", (e, p) => showTip(e, `<b>${p.lab}</b><br>${p.size.toLocaleString("en-US")} things to read<br>rank corr. ${p.rho.toFixed(3)} · AUC ${p.auc.toFixed(3)}`)).on("mouseleave", hideTip);
+
+    // labels: the leader stops at the edge of the text instead of running through it
     const note = (p, txt, dx, dy, anchor = "start") => {
-      svg.append("line").attr("x1", x(p.size)).attr("y1", y(p.rho)).attr("x2", x(p.size) + dx * 0.8).attr("y2", y(p.rho) + dy * 0.8).attr("stroke", "var(--muted)");
-      svg.append("text").attr("x", x(p.size) + dx).attr("y", y(p.rho) + dy).attr("text-anchor", anchor).style("fill", "var(--ink)").style("font-weight", 600).text(txt);
+      const px = x(p.size), py = y(p.rho), ey = dy > 0 ? py + dy - 14 : py + dy + 5;
+      svg.append("line").attr("x1", px).attr("y1", py).attr("x2", px + dx).attr("y2", ey).attr("stroke", "var(--muted)");
+      svg.append("text").attr("x", px + dx).attr("y", py + dy).attr("text-anchor", anchor).style("fill", "var(--ink)").style("font-weight", 600).text(txt);
     };
     if (P) {
+      note(t3, `depth-3 tree: ${t3.rho.toFixed(2)}`, 8, 42);
       note(card6, `6-line card: ${card6.rho.toFixed(2)}`, 12, 46);
-      note(bb, "black box", -12, 30, "end");
-      note(t3, `depth-3 tree: ${t3.rho.toFixed(2)}`, 6, 46);
+      note(top, `${top.k}-line: ${top.rho.toFixed(2)}`, -8, -20, "end");
+      note(bb, "black box", -12, -10, "end");
     } else {
+      note(t3, `depth-3 tree: 7 checks, ${t3.rho.toFixed(2)}`, 14, 46);
       note(card6, `6-line scorecard: 30 boxes, ${card6.rho.toFixed(2)}`, 26, 44);
-      note(bb, `black box: ${bb.size.toLocaleString("en-US")} checks`, -14, 34, "end");
-      note(t3, `depth-3 tree: 7 checks, ${t3.rho.toFixed(2)}`, -10, 40, "end");
+      note(top, `${top.k}-line scorecard: ${top.size} boxes, ${top.rho.toFixed(2)}`, -12, -26, "end");
+      note(bb, `black box: ${bb.size.toLocaleString("en-US")} checks`, -16, -10, "end");
     }
-    // legend: one row inside the plot on desktop; two rows above the plot on phones
-    const lg = svg.append("g").attr("transform", P ? `translate(${m.l + 6},14)` : `translate(${m.l + 16},${m.t + 10})`);
-    const pos = P ? [[0, 0], [150, 0], [0, 22]] : [[0, 0], [180, 0], [330, 0]];
+    // legend: bottom-right (an empty region) on desktop; two rows above the plot on phones
+    const lg = svg.append("g").attr("transform", P ? `translate(${m.l + 6},14)` : `translate(${W - m.r - 470},${H - m.b - 18})`);
+    const pos = P ? [[0, 0], [150, 0], [0, 22]] : [[0, 0], [180, 0], [300, 0]];
     lg.append("path").attr("transform", `translate(${pos[0]})`).attr("d", d3.symbol(d3.symbolCircle, 70)()).attr("fill", "var(--panel)").attr("stroke", "var(--sur)").attr("stroke-width", 2);
     lg.append("text").attr("x", pos[0][0] + 12).attr("y", pos[0][1] + 4).text(P ? "scorecards" : "scorecards (1–15 lines)");
     lg.append("path").attr("transform", `translate(${pos[1]})`).attr("d", d3.symbol(d3.symbolTriangle, 70)()).attr("fill", "var(--panel)").attr("stroke", "var(--sur)").attr("stroke-width", 2);
     lg.append("text").attr("x", pos[1][0] + 12).attr("y", pos[1][1] + 4).text(P ? "trees" : "trees (depth 1–8)");
     lg.append("line").attr("x1", pos[2][0] - 6).attr("x2", pos[2][0] + 16).attr("y1", pos[2][1]).attr("y2", pos[2][1]).attr("stroke", "var(--faint)").attr("stroke-dasharray", "4 4").attr("stroke-width", 1.5);
-    lg.append("text").attr("x", pos[2][0] + 22).attr("y", pos[2][1] + 4).text("best model at each size");
+    lg.append("text").attr("x", pos[2][0] + 22).attr("y", pos[2][1] + 4).text("best surrogate at each size");
   }
   draw(); layoutHooks.push(draw);
 }
