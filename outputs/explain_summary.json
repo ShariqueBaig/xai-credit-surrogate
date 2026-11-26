@@ -1,0 +1,30 @@
+{
+  "shap_top10": [
+    "EXT_SOURCE_MEAN",
+    "EXT_SOURCE_MIN",
+    "CODE_GENDER",
+    "PREV_DAYS_LAST_DUE_1ST_VERSION_MAX",
+    "EXT_SOURCE_2",
+    "CREDIT_TO_GOODS",
+    "AMT_ANNUITY",
+    "EXT_SOURCE_3",
+    "ORGANIZATION_TYPE",
+    "CREDIT_TERM_YEARS"
+  ],
+  "tree_depth3_features": [
+    "BUREAU_DEBT_TO_CREDIT_MAX",
+    "EXT_SOURCE_MEAN",
+    "EXT_SOURCE_MIN",
+    "EXT_SOURCE_PROD"
+  ],
+  "scorecard6_features": [
+    "EXT_SOURCE_MEAN",
+    "BUREAU_DEBT_TO_CREDIT_MAX",
+    "CREDIT_TO_GOODS",
+    "INST_LAST1Y_DAYS_LATE_MAX",
+    "DAYS_EMPLOYED",
+    "NAME_EDUCATION_TYPE=Higher education"
+  ],
+  "share_of_total_abs_shap_in_top10": 0.2856703249691812,
+  "share_of_total_abs_shap_in_surrogate_feats": 0.1833470351083701
+}

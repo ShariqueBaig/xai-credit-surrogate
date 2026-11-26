@@ -1,0 +1,22 @@
+|--- EXT_SOURCE_MEAN <= 0.473
+|   |--- EXT_SOURCE_MEAN <= 0.335
+|   |   |--- EXT_SOURCE_MIN <= 0.125
+|   |   |   |--- value: [-1.194]
+|   |   |--- EXT_SOURCE_MIN >  0.125
+|   |   |   |--- value: [-1.754]
+|   |--- EXT_SOURCE_MEAN >  0.335
+|   |   |--- BUREAU_DEBT_TO_CREDIT_MAX <= 0.932
+|   |   |   |--- value: [-2.614]
+|   |   |--- BUREAU_DEBT_TO_CREDIT_MAX >  0.932
+|   |   |   |--- value: [-2.160]
+|--- EXT_SOURCE_MEAN >  0.473
+|   |--- EXT_SOURCE_MEAN <= 0.591
+|   |   |--- BUREAU_DEBT_TO_CREDIT_MAX <= 0.934
+|   |   |   |--- value: [-3.291]
+|   |   |--- BUREAU_DEBT_TO_CREDIT_MAX >  0.934
+|   |   |   |--- value: [-2.843]
+|   |--- EXT_SOURCE_MEAN >  0.591
+|   |   |--- EXT_SOURCE_PROD <= 0.286
+|   |   |   |--- value: [-3.727]
+|   |   |--- EXT_SOURCE_PROD >  0.286
+|   |   |   |--- value: [-4.437]

@@ -1,0 +1,1258 @@
+<meta charset="utf-8">
+<title>Six Lines vs the Black Box</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column (max 1120px); each section = kicker + title + lead, then its instrument.
+   Black box = slate, surrogate = teal, direct baseline = ochre, default/decline = brick. Same in every chart. */
+:root {
+  --paper: #f2f5f7;
+  --panel: #ffffff;
+  --ink: #12202a;
+  --muted: #586874;
+  --faint: #5f6d79;
+  --rule: #d4dce2;
+  --grid: #e5eaee;
+  --bb: #3e4a5a;
+  --sur: #08746f;
+  --sur-soft: #d6efec;
+  --direct: #b7791f;
+  --bad: #b9412e;
+  --bad-soft: #f6e0dc;
+  --good: #2f7d32;
+  --f-display: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1418; --panel: #151d23; --ink: #e2e8ec; --muted: #9aa7b1; --faint: #8593a0;
+    --rule: #26323b; --grid: #1d272e; --bb: #a9b6c6; --sur: #3cc6b8; --sur-soft: #12322f;
+    --direct: #e0a641; --bad: #ef6f5a; --bad-soft: #3a1f1b; --good: #5fbf63; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1418; --panel: #151d23; --ink: #e2e8ec; --muted: #9aa7b1; --faint: #8593a0;
+  --rule: #26323b; --grid: #1d272e; --bb: #a9b6c6; --sur: #3cc6b8; --sur-soft: #12322f;
+  --direct: #e0a641; --bad: #ef6f5a; --bad-soft: #3a1f1b; --good: #5fbf63; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.55; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.mono, .num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+a { color: var(--sur); }
+:focus-visible { outline: 2px solid var(--sur); outline-offset: 2px; }
+
+/* nav */
+nav.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule); }
+nav.top .wrap { display: flex; gap: 18px; align-items: center; padding-block: 10px; overflow-x: auto; scrollbar-width: none; }
+nav.top .brand { font-family: var(--f-display); font-weight: 800; font-stretch: 80%; letter-spacing: .02em; white-space: nowrap; margin-right: 8px; }
+nav.top a { color: var(--muted); text-decoration: none; font-size: 13px; white-space: nowrap; }
+nav.top a:hover { color: var(--ink); }
+
+/* hero */
+.hero { padding-block: 56px 40px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+.eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.hero h1 { font-size: clamp(44px, 7vw, 92px); font-weight: 850; font-stretch: 72%; line-height: .92; letter-spacing: -.01em; }
+.hero h1 .vs { color: var(--faint); font-weight: 500; }
+.hero h1 .sur { color: var(--sur); }
+.hero .lead { margin-top: 20px; font-size: 18px; color: var(--muted); max-width: 58ch; }
+.hero .lead b { color: var(--ink); font-weight: 600; }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 2px solid var(--ink); }
+.kpi { padding: 14px 4px 14px 0; border-bottom: 1px solid var(--rule); }
+.kpi:nth-child(odd) { padding-right: 16px; border-right: 1px solid var(--rule); }
+.kpi:nth-child(even) { padding-left: 16px; }
+.kpi .v { font-family: var(--f-display); font-weight: 800; font-stretch: 75%; font-size: 40px; line-height: 1; }
+.kpi .v small { font-size: 16px; color: var(--muted); font-weight: 500; }
+.kpi .l { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.kpi.s .v { color: var(--sur); }
+
+/* sections */
+section.sec { padding-block: 56px; border-top: 1px solid var(--rule); scroll-margin-top: 56px; }
+.sec-head { display: grid; gap: 10px; max-width: 760px; margin-bottom: 28px; }
+.sec-head h2 { font-size: clamp(28px, 3.6vw, 42px); font-weight: 800; font-stretch: 78%; line-height: 1.02; }
+.sec-head p { color: var(--muted); font-size: 16.5px; max-width: 66ch; }
+.sec-head p b { color: var(--ink); font-weight: 600; }
+.panel { background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; min-width: 0; }
+.row { display: grid; gap: 20px; }
+.two { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+.note { font-size: 13px; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); align-items: center; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+/* controls */
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 999px; padding: 3px; background: var(--paper); flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 13px var(--f-body); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 16px; }
+input[type=range] { width: 100%; accent-color: var(--sur); }
+label.ctl { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+label.ctl .val { font-family: var(--f-mono); color: var(--ink); font-size: 13px; }
+.check { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.check input { accent-color: var(--sur); }
+button.btn { border: 1px solid var(--rule); background: var(--panel); color: var(--ink); font: 500 13px var(--f-body); padding: 7px 12px; border-radius: var(--radius); cursor: pointer; }
+button.btn:hover { border-color: var(--ink); }
+select { font: 500 13px var(--f-body); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 12px; }
+
+/* charts */
+svg text { fill: var(--muted); font-family: var(--f-body); font-size: 12px; }
+svg .ax line, svg .ax path { stroke: var(--rule); }
+svg .grid line { stroke: var(--grid); }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.tip { position: fixed; pointer-events: none; z-index: 50; background: var(--ink); color: var(--paper); font-size: 12.5px; padding: 8px 10px; border-radius: 5px; max-width: 280px; line-height: 1.4; opacity: 0; transition: opacity .08s; }
+.tip b { font-weight: 600; }
+
+/* size section */
+.sizes { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.ratio { font-family: var(--f-display); font-weight: 800; font-stretch: 75%; font-size: 15px; color: var(--muted); }
+.ratio b { font-size: 26px; color: var(--ink); margin-right: 6px; }
+.readlist { display: grid; align-content: start; }
+.readlist .rr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding-block: 12px; border-bottom: 1px solid var(--rule); align-items: baseline; }
+.readlist .rr:last-child { border-bottom: 0; }
+.readlist .nm { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+.readlist .tm { font-family: var(--f-display); font-weight: 800; font-stretch: 75%; font-size: 26px; line-height: 1; text-align: right; }
+.readlist .sub { font-size: 12.5px; color: var(--muted); grid-column: 1 / -1; }
+.fid { font-family: var(--f-mono); font-size: 11.5px; padding: 5px 11px; border-radius: 999px; background: var(--sur-soft); color: var(--ink); white-space: nowrap; }
+
+/* fidelity readout */
+.readout { display: grid; gap: 10px; align-content: start; }
+.readout .big { font-family: var(--f-display); font-weight: 800; font-stretch: 75%; font-size: 30px; line-height: 1; }
+.mtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.mtable td { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.mtable td:last-child { text-align: right; font-family: var(--f-mono); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctitle { font-family: var(--f-display); font-weight: 700; font-stretch: 86%; font-size: 18px; line-height: 1.3; margin: 0 0 12px; text-wrap: balance; }
+.src { font-size: 12px; color: var(--faint); margin-top: 10px; }
+.term { border-bottom: 1px dotted var(--muted); cursor: help; }
+.present-btn { margin-left: auto; white-space: nowrap; }
+.present-hud { position: fixed; z-index: 30; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--paper); font-size: 12.5px; padding: 9px 16px; border-radius: 999px; display: flex; gap: 14px; }
+.present-hud #present-pos { font-family: var(--f-mono); font-weight: 600; }
+.gtable thead td { font-weight: 600; color: var(--ink); }
+.gtable td:nth-child(2), .gtable td:nth-child(3) { text-align: right; font-family: var(--f-mono); width: 70px; }
+.chip { font-size: 12px; padding: 5px 11px; border-radius: 999px; background: var(--sur-soft); color: var(--ink); }
+
+/* 3d */
+.scene-wrap { position: relative; width: 100%; aspect-ratio: 16 / 10; min-height: 320px; border-radius: var(--radius); overflow: hidden; background: var(--panel); border: 1px solid var(--rule); touch-action: none; }
+.scene-wrap canvas { display: block; width: 100%; height: 100%; }
+.scene-label { position: absolute; font-size: 11.5px; color: var(--muted); pointer-events: none; white-space: nowrap; transform: translate(-50%, -50%); font-family: var(--f-mono); }
+.scene-hud { position: absolute; left: 12px; top: 12px; background: color-mix(in srgb, var(--panel) 88%, transparent); border: 1px solid var(--rule); border-radius: 5px; padding: 8px 10px; font-size: 12.5px; min-width: 210px; }
+.scene-hud .r { display: flex; justify-content: space-between; gap: 14px; }
+.scene-hud .r span:last-child { font-family: var(--f-mono); }
+.scene-help { position: absolute; right: 12px; bottom: 10px; font-size: 11.5px; color: var(--faint); }
+.ramp { height: 8px; border-radius: 4px; width: 160px; }
+
+/* calculator */
+.calc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.calc-inputs { display: grid; gap: 16px; }
+.calc-line { display: grid; grid-template-columns: minmax(0, 1fr) 46px; gap: 10px; align-items: end; }
+.calc-line .pts { font-family: var(--f-mono); font-size: 18px; text-align: right; color: var(--sur); font-weight: 600; }
+.ticket { border: 1px dashed var(--faint); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; background: var(--panel); }
+.ticket .total { font-family: var(--f-mono); font-size: 46px; font-weight: 600; line-height: 1; }
+.stamp { display: inline-block; font-family: var(--f-display); font-weight: 800; font-stretch: 80%; letter-spacing: .08em; text-transform: uppercase; padding: 4px 12px; border: 2.5px solid currentColor; border-radius: 4px; transform: rotate(-3deg); }
+.stamp.ok { color: var(--good); }
+.stamp.no { color: var(--bad); }
+.pointsbar { height: 10px; border-radius: 5px; background: var(--grid); position: relative; }
+.pointsbar i { position: absolute; top: -4px; width: 2px; height: 18px; background: var(--bad); }
+.pointsbar b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--sur); }
+
+/* scatter */
+.stat-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.stat { border-left: 3px solid var(--rule); padding-left: 10px; }
+.stat .v { font-family: var(--f-display); font-weight: 800; font-stretch: 75%; font-size: 28px; line-height: 1.05; }
+.stat .l { font-size: 12.5px; color: var(--muted); }
+
+/* applicant */
+.app-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.app-head { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; margin-bottom: 14px; }
+.app-head .id { font-family: var(--f-mono); font-size: 14px; color: var(--muted); }
+.tag { font-size: 12px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--rule); }
+.tag.bad { background: var(--bad-soft); border-color: transparent; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.xcol h3 { font-size: 15px; font-weight: 700; font-stretch: 90%; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.xcol h3 span { font-family: var(--f-mono); font-weight: 500; font-size: 12.5px; color: var(--muted); }
+.xcol .sub { font-size: 12.5px; color: var(--muted); margin: 2px 0 10px; min-height: 2.6em; }
+.bars { display: grid; gap: 8px; }
+.bar { display: grid; gap: 3px; grid-template-columns: minmax(0, 1fr); }
+.bar .lab { min-width: 0; }
+.bar .lab { font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; }
+.bar .lab span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.bar .lab span:last-child { font-family: var(--f-mono); color: var(--muted); white-space: nowrap; }
+.bar .track { height: 8px; position: relative; background: var(--grid); border-radius: 4px; }
+.bar .track .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--faint); }
+.bar .track b { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.path { font-size: 12.5px; color: var(--muted); margin-top: 14px; line-height: 1.7; }
+.path code { font-family: var(--f-mono); color: var(--ink); background: var(--grid); padding: 3px 8px; border-radius: 4px; font-size: 12px; display: inline-block; margin-block: 2px; }
+
+/* findings */
+.findings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+.finding { padding-block: 16px; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; }
+.finding .n { font-family: var(--f-display); font-weight: 800; font-stretch: 75%; font-size: 30px; color: var(--sur); line-height: 1; }
+.finding h3 { font-size: 18px; font-weight: 700; font-stretch: 88%; margin-bottom: 4px; }
+.finding p { color: var(--muted); font-size: 15px; }
+footer { padding-block: 40px 64px; border-top: 2px solid var(--ink); color: var(--muted); font-size: 13.5px; display: grid; gap: 8px; }
+.loading { color: var(--muted); padding: 24px 0; }
+
+@media (max-width: 860px) {
+  .hero, .two, .sizes, .calc, .three, .findings { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-block: 32px 24px; gap: 24px; }
+  .stat-row { grid-template-columns: minmax(0, 1fr); }
+  .xcol .sub { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<nav class="top" aria-label="Sections">
+  <div class="wrap">
+    <span class="brand">Home Credit · XAI</span>
+    <a href="#how">How it works</a>
+    <a href="#tradeoff">Trade-off</a>
+    <a href="#size">Size</a>
+    <a href="#fidelity">Fidelity</a>
+    <a href="#landscape">3D landscape</a>
+    <a href="#scorecard">Scorecard</a>
+    <a href="#disagree">Disagreements</a>
+    <a href="#shap">SHAP check</a>
+    <a href="#lime">LIME vs SHAP</a>
+    <a href="#findings">Findings</a>
+    <button type="button" class="btn present-btn" id="present-btn" title="Step through sections with the arrow keys">Present</button>
+  </div>
+</nav>
+<div class="present-hud" id="present-hud" hidden><span id="present-pos"></span><span>← → to move · Esc to exit</span></div>
+
+<main>
+  <header class="wrap hero">
+    <div>
+      <h1><span id="h-trees">4,441</span> trees <span class="vs">vs</span><br><span class="sur">6 lines</span> of points</h1>
+      <p class="lead">A LightGBM model reads <b>369 features</b> about 307,507 real loan applicants and predicts who will default. A six-line scorecard, trained to copy that model rather than the real outcomes, gets most of the way there, and a loan officer can add it up by hand. This page shows how close it gets, where it differs and what it hides.</p>
+    </div>
+    <div class="kpis" id="kpis">
+      <div class="kpi"><div class="v num" id="k-bb">0.795</div><div class="l">Black box AUC on 61,502 unseen applicants</div></div>
+      <div class="kpi s"><div class="v num" id="k-card">0.743</div><div class="l">6-line scorecard AUC, same applicants</div></div>
+      <div class="kpi s"><div class="v num" id="k-rho">0.81</div><div class="l">Rank correlation with the black box</div></div>
+      <div class="kpi s"><div class="v num" id="k-ov">59<small>%</small></div><div class="l">Black-box declines the scorecard also declines (10% policy)</div></div>
+    </div>
+  </header>
+
+  <section class="sec" id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">01 · How it was built</div>
+        <h2>The surrogate learns from the black box's predictions, not from the real outcomes.</h2>
+        <p>That one choice is what makes it an explanation of the model. The same-sized "direct" model, trained on the real outcomes, is kept only as a baseline. SHAP and LIME look inside the black box itself, to check what the surrogate says.</p>
+      </div>
+      <div class="panel" style="overflow-x:auto">
+        <svg class="chart" id="flow" viewBox="0 0 1000 300" role="img" aria-label="Pipeline: data, features, black box, predictions, surrogates, checks" style="min-width:720px"></svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="tradeoff">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">02 · The trade-off</div>
+        <h2>30 boxes reach a rank correlation of 0.81. The last 0.19 costs the black box 137,640 checks.</h2>
+        <p>Every surrogate trained in this project is one dot: how much there is to read (log scale) against how closely it ranks applicants like the black box. The line joins the best model at each size. Hover any dot.</p>
+      </div>
+      <div class="panel">
+        <h3 class="ctitle" id="to-title">Rank correlation with the black box against model size</h3>
+        <svg class="chart" id="to-chart" viewBox="0 0 900 400" role="img" aria-label="Fidelity against model size for every surrogate"></svg>
+        <p class="src">Holdout, 61,502 applicants. Size = decision points for trees, point boxes for scorecards, splits for the black box.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="size">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">03 · Size</div>
+        <h2>The black box makes <span id="size-splits">137,640</span> yes/no checks. The scorecard has 30 boxes.</h2>
+        <p>The bars use a log scale: each gridline is ten times the one before, so models thousands of times apart fit on one chart. A decision point is one check such as "external score below 0.42?". The black box is the average of 5 cross-validation models.</p>
+      </div>
+      <div class="sizes">
+        <div class="panel">
+          <div class="controls">
+            <div class="seg" role="group" aria-label="Measure of size" id="size-seg">
+              <button type="button" data-unit="checks" aria-pressed="true">Decision points</button>
+              <button type="button" data-unit="numbers">Numbers in the model</button>
+              <button type="button" data-unit="features">Features used</button>
+            </div>
+            <span class="ratio" id="size-ratio"></span>
+          </div>
+          <svg class="chart" id="size-chart" viewBox="0 0 700 300" role="img" aria-label="Model size on a log scale"></svg>
+          <p class="note" id="size-note"></p>
+          <p class="src">Counted from the saved models: 5 LightGBM fold models, the depth-3 and depth-8 surrogate trees and the 6-line scorecard.</p>
+        </div>
+        <div class="panel readlist" id="readlist" aria-label="Time to read each model"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="fidelity">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">04 · Fidelity against complexity</div>
+        <h2>Fidelity climbs fast for the first few features, then flattens.</h2>
+        <p>Slide to make the surrogate bigger. <b>Fidelity</b> measures how well it copies the black box; <b>AUC</b> measures how well it predicts real defaults. The ochre line is the same-sized model trained directly on the real outcomes, without the black box.</p>
+      </div>
+      <div class="row two">
+        <div class="panel">
+          <div class="controls">
+            <div class="seg" role="group" aria-label="Surrogate family" id="fam-seg">
+              <button type="button" data-fam="scorecard" aria-pressed="true">Scorecard</button>
+              <button type="button" data-fam="tree">Decision tree</button>
+            </div>
+            <div class="seg" role="group" aria-label="Metric" id="met-seg">
+              <button type="button" data-met="fidelity_r2" aria-pressed="true">Fidelity R²</button>
+              <button type="button" data-met="fidelity_spearman">Rank corr.</button>
+              <button type="button" data-met="decline_overlap">Decline overlap</button>
+              <button type="button" data-met="auc_true">AUC (real)</button>
+            </div>
+          </div>
+          <h3 class="ctitle" id="fid-title"></h3>
+          <svg class="chart" id="fid-chart" viewBox="0 0 700 360" role="img" aria-label="Fidelity against surrogate size"></svg>
+          <p class="src">Holdout, 61,502 applicants. Surrogates fitted on the black box's out-of-fold predictions for the other 246,005.</p>
+          <label class="ctl" for="fid-k"><span>Surrogate size: <span class="val" id="fid-k-lab"></span></span>
+            <input type="range" id="fid-k" min="1" max="15" step="1" value="6"></label>
+        </div>
+        <div class="panel readout" id="fid-readout"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="landscape">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">05 · Risk landscape in 3D</div>
+        <h2>The black box draws a smooth risk surface. The surrogates build it from blocks.</h2>
+        <p>Height is predicted default risk as two inputs change: the external credit score (all three set equal) and the highest debt-to-credit ratio on bureau loans. For the black box, every other input is kept at 500 real applicants' values and the prediction averaged (partial dependence). <b>Where they differ</b> colours the black box's surface by the scorecard's error. Drag to rotate, scroll or pinch to zoom, hover to read values.</p>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Model shown" id="scene-seg">
+          <button type="button" data-show="bb" aria-pressed="true">Black box</button>
+          <button type="button" data-show="tree">Depth-3 tree</button>
+          <button type="button" data-show="card">Scorecard</button>
+          <button type="button" data-show="overlay">Black box + scorecard</button>
+          <button type="button" data-show="diff">Where they differ</button>
+        </div>
+        <div class="seg" role="group" aria-label="Camera angle" id="cam-seg">
+          <button type="button" data-cam="three" aria-pressed="true">3/4 view</button>
+          <button type="button" data-cam="top">From above</button>
+          <button type="button" data-cam="side">Side, by score</button>
+        </div>
+        <span class="legend" id="risk-legend"><span>Risk</span><span class="ramp" id="ramp"></span><span class="mono" id="ramp-max"></span></span>
+        <span class="legend" id="diff-legend" hidden><span>Scorecard</span><span class="ramp" id="ramp-diff"></span><span class="mono" id="ramp-diff-lab"></span></span>
+      </div>
+      <div class="scene-wrap" id="scene">
+        <div class="scene-hud" id="hud"><div class="note">Hover the landscape</div></div>
+        <div class="scene-help">drag · zoom · hover</div>
+      </div>
+      <p class="src">Partial dependence over 500 holdout applicants, 22 × 22 grid. Surrogates evaluated on the same grid.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="scorecard">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">06 · Try the scorecard</div>
+        <h2>Score an applicant by hand, the way a loan officer would.</h2>
+        <p>Start at <b class="num" id="base-pts">484</b> points and add one line per feature. Every 20 points halves the odds of default. The bank declines the riskiest 10%, which here means <b class="num" id="cut-pts">536</b> points or fewer. The depth-3 tree on the right follows the same inputs.</p>
+      </div>
+      <div class="calc">
+        <div class="panel calc-inputs" id="calc-inputs"></div>
+        <div class="row" style="align-content:start">
+          <div class="ticket" id="ticket"></div>
+          <div class="panel">
+            <h3 class="ctitle" id="cal-title"></h3>
+            <svg class="chart" id="cal-chart" viewBox="0 0 520 200" role="img" aria-label="Holdout applicants by scorecard total, with real default rate"></svg>
+            <p class="src">All 61,502 holdout applicants by scorecard total. Bars: how many; line: share who really defaulted (bands of 10 points).</p>
+          </div>
+          <div class="panel">
+            <h3 style="font-size:15px;font-stretch:90%;margin-bottom:6px">Depth-3 tree, same applicant</h3>
+            <svg class="chart" id="tree-svg" viewBox="0 0 520 250" role="img" aria-label="Depth-3 surrogate tree with the current applicant's path"></svg>
+            <p class="note" id="tree-note">Assumes the three external scores are equal.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="disagree">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">07 · Where they disagree</div>
+        <h2>Most applicants land in the same place. The borderline ones don't.</h2>
+        <p>Each dot is a holdout applicant (3,000 shown). Left to right is the black box's predicted risk; bottom to top is the scorecard total. Red dots really defaulted. Move the policy slider: the two cut lines move together, and the counts below come from all 61,502 holdout applicants.</p>
+      </div>
+      <div class="panel">
+        <div class="controls">
+          <label class="ctl" for="pol" style="min-width:260px;flex:1"><span>Decline the riskiest <span class="val" id="pol-lab">10%</span></span>
+            <input type="range" id="pol" min="2" max="40" step="1" value="10"></label>
+          <span class="legend"><span><span class="sw" style="background:var(--bad)"></span>defaulted</span><span><span class="sw" style="background:var(--faint)"></span>repaid</span></span>
+        </div>
+        <h3 class="ctitle" id="sc-title"></h3>
+        <svg class="chart" id="sc-chart" viewBox="0 0 900 430" role="img" aria-label="Black-box risk against scorecard points"></svg>
+        <div class="stat-row">
+          <div class="stat" style="border-color:var(--sur)"><div class="v num" id="st-ov"></div><div class="l">of the black box's declines are also declined by the scorecard</div></div>
+          <div class="stat" style="border-color:var(--bb)"><div class="v num" id="st-bb"></div><div class="l">of real defaulters caught by the black box</div></div>
+          <div class="stat" style="border-color:var(--sur)"><div class="v num" id="st-card"></div><div class="l">of real defaulters caught by the scorecard</div></div>
+        </div>
+        <p class="src">Dots: a random 3,000 of the holdout. Percentages: all 61,502 holdout applicants.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="shap">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">08 · Checking the surrogate with SHAP</div>
+        <h2>Same direction on every scorecard feature, but gender drops out.</h2>
+        <p><b>SHAP</b> splits each black-box prediction into one contribution per feature. Ranking features by their average contribution shows what the black box actually relies on. <b>Gender is its 3rd most important feature</b>, and the scorecard does not use it, so someone reading only the scorecard would miss it.</p>
+      </div>
+      <div class="row two">
+        <div class="panel">
+          <h3 class="ctitle">Gender is the black box's 3rd most important feature</h3>
+          <div class="legend" style="margin-bottom:8px"><span><span class="sw" style="background:var(--sur)"></span>on the scorecard</span><span><span class="sw" style="background:var(--bb);opacity:.45"></span>only in the black box</span><span><span class="sw" style="background:var(--bad)"></span>sensitive attribute</span></div>
+          <svg class="chart" id="imp-chart" viewBox="0 0 620 520" role="img" aria-label="Black-box SHAP importance, top 20 features"></svg>
+          <p class="note" id="imp-note"></p>
+        </div>
+        <div class="panel">
+          <h3 class="ctitle">Same direction, taller steps</h3>
+          <div class="controls"><label class="ctl" for="dep-sel" style="width:100%"><span>Scorecard feature</span><select id="dep-sel"></select></label></div>
+          <svg class="chart" id="dep-chart" viewBox="0 0 420 330" role="img" aria-label="SHAP values against feature value, with the scorecard steps"></svg>
+          <p class="note">Grey dots: black-box SHAP for 900 holdout applicants. Teal steps: the scorecard's contribution on the same log-odds scale. The steps are taller because each of the 6 lines also carries the effect of related features left off the card.</p>
+        </div>
+      </div>
+      <div class="panel" id="gender-panel" style="margin-top:20px">
+        <h3 class="ctitle" id="g-title">What the scorecard hides: the black box adds risk for men</h3>
+        <div class="row two">
+          <div><svg class="chart" id="g-chart" viewBox="0 0 560 260" role="img" aria-label="Black-box SHAP for gender, women and men"></svg></div>
+          <div id="g-table"></div>
+        </div>
+        <p class="src">SHAP for 5,000 holdout applicants (1,200 per group drawn). Default rates from all 307,507 applicants; decline rates from the holdout at the 10% policy.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="lime">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">09 · One applicant, three explanations</div>
+        <h2>Scorecard reasons, SHAP and LIME side by side.</h2>
+        <p><b>LIME</b> explains one prediction by making thousands of small random changes to the applicant and fitting a simple model to how the black box responds. Because those changes are random, rerunning it can give different reasons. <b>Run B</b> is the same applicant with a different random seed.</p>
+      </div>
+      <div class="row" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-bottom:20px" id="lime-stats"></div>
+      <div class="panel">
+        <div class="app-bar">
+          <select id="app-group" aria-label="Group of applicants">
+            <option value="all">All 160 sampled applicants</option>
+            <option value="both_decline">Declined by both</option>
+            <option value="bb_only">Declined by black box only</option>
+            <option value="card_only">Declined by scorecard only</option>
+            <option value="both_approve">Approved by both</option>
+          </select>
+          <button class="btn" type="button" id="app-prev">Previous</button>
+          <button class="btn" type="button" id="app-next">Next</button>
+          <div class="seg" role="group" aria-label="LIME run" id="lime-seg">
+            <button type="button" data-run="0" aria-pressed="true">LIME run A</button>
+            <button type="button" data-run="1">LIME run B</button>
+          </div>
+        </div>
+        <div id="app-view"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="findings">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">10 · What this shows</div>
+        <h2>Simple surrogates explain decisions well. They make poor audits.</h2>
+      </div>
+      <div class="findings" id="findings-list"></div>
+    </div>
+  </section>
+
+  <footer class="wrap">
+    <div><b style="color:var(--ink)">Data:</b> <a href="https://www.kaggle.com/competitions/home-credit-default-risk" target="_blank" rel="noopener">Home Credit Default Risk</a> (Kaggle), 7 tables, 307,507 applicants, 8.07% defaulted. All figures are on a 20% holdout never used in training.</div>
+    <div><b style="color:var(--ink)">Method:</b> LightGBM black box with 5-fold CV. Surrogates are fitted to its out-of-fold log-odds. SHAP is LightGBM's exact TreeSHAP; LIME is lime 0.2.0.1 with 2,500 samples per explanation (missing values filled with medians for LIME only). Random seed 42.</div>
+    <div>IML · Explainable AI assignment, IBA Karachi, 2026.</div>
+  </footer>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (v, d = 3) => v == null ? "missing" : (+v).toFixed(d);
+const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.opacity = 1; const x = Math.min(e.clientX + 14, innerWidth - 290); tip.style.left = x + "px"; tip.style.top = (e.clientY + 14) + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+
+const LABELS = {
+  EXT_SOURCE_MEAN: "External credit score (average)", EXT_SOURCE_MIN: "External credit score (lowest)",
+  EXT_SOURCE_PROD: "External scores multiplied", EXT_SOURCE_STD: "Spread of external scores",
+  EXT_SOURCE_1: "External score 1", EXT_SOURCE_2: "External score 2", EXT_SOURCE_3: "External score 3",
+  BUREAU_DEBT_TO_CREDIT_MAX: "Highest debt-to-credit, bureau loans", CREDIT_TO_GOODS: "Loan ÷ goods price",
+  INST_LAST1Y_DAYS_LATE_MAX: "Worst days late, last year", INST_LAST1Y_DAYS_LATE_MEAN: "Average days late, last year",
+  DAYS_EMPLOYED: "Days employed (before application)", "NAME_EDUCATION_TYPE=Higher education": "Higher education",
+  NAME_EDUCATION_TYPE: "Education level", CODE_GENDER: "Gender", ORGANIZATION_TYPE: "Employer type",
+  PREV_DAYS_LAST_DUE_1ST_VERSION_MAX: "Previous loans: latest planned end", AMT_ANNUITY: "Yearly loan payment",
+  CREDIT_TERM_YEARS: "Loan term (years)", NAME_FAMILY_STATUS: "Family status", OWN_CAR_AGE: "Age of own car",
+  DAYS_BIRTH: "Age (days before application)", AGE_YEARS: "Age (years)", DAYS_ID_PUBLISH: "Days since ID document issued",
+  AMT_GOODS_PRICE: "Price of goods", AMT_CREDIT: "Loan amount", DAYS_LAST_PHONE_CHANGE: "Days since phone change",
+  EMPLOYED_TO_AGE: "Share of life employed", ANNUITY_TO_INCOME: "Payment ÷ income", REGION_RATING_CLIENT_W_CITY: "Region rating",
+  INST_IS_LATE_MEAN: "Share of installments paid late", PREV_IS_REFUSED_MEAN: "Share of past applications refused",
+  YEARS_EMPLOYED: "Years employed", DAYS_REGISTRATION: "Days since registration change", NAME_INCOME_TYPE: "Income type",
+  FLAG_DOCUMENT_3: "Provided document 3", OCCUPATION_TYPE: "Occupation", NAME_CONTRACT_TYPE: "Contract type",
+  BUREAU_DAYS_CREDIT_MAX: "Most recent bureau loan (days)", POS_MONTHS_BALANCE_SIZE: "Months of POS loan history",
+};
+const label = f => LABELS[f] || f.replace(/=/, ": ").replace(/_/g, " ").toLowerCase().replace(/^./, c => c.toUpperCase());
+
+// Standalone build embeds the data as window.SITE_DATA (opens from disk); the artifact fetches data.json.
+(window.SITE_DATA ? Promise.resolve(window.SITE_DATA) : fetch("data.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })).then(init).catch(err => {
+  document.querySelectorAll(".sec .wrap").forEach(w => { const p = document.createElement("p"); p.className = "loading"; p.textContent = "The data file did not load (" + err.message + "). Reload the page to try again."; w.appendChild(p); });
+});
+
+function init(D) {
+  window.D = D;
+  const parts = [heroAndKpis, flowDiagram, tradeoff, sizeSection, fidelitySection, landscape, calculator, scatter, shapSection, genderSection, limeSection, findings, terms, presenter];
+  parts.forEach(f => { try { f(D); } catch (err) { console.error(f.name, err); } }); // one broken section must not blank the rest
+}
+
+/* ---------------- hero ---------------- */
+function heroAndKpis(D) {
+  const s = D.sizes, pc = D.meta.printed_card;
+  $("#h-trees").textContent = s.black_box.trees.toLocaleString("en-US");
+  $("#k-bb").textContent = D.meta.bb.holdout_auc.toFixed(3);
+  $("#k-card").textContent = pc.auc_true.toFixed(3);
+  $("#k-rho").textContent = pc.fidelity_spearman.toFixed(2);
+  $("#k-ov").innerHTML = Math.round(pc.decline_overlap * 100) + "<small>%</small>";
+  $("#base-pts").textContent = D.card.base; $("#cut-pts").textContent = Math.round(D.meta.cut_card);
+}
+
+/* ---------------- 01 size ---------------- */
+function sizeSection(D) {
+  const s = D.sizes, bb = s.black_box;
+  $("#size-splits").textContent = bb.splits.toLocaleString("en-US");
+  const cardEdges = D.card.lines.reduce((a, l) => a + l.edges.length, 0);
+  const spear = (model, k) => D.curve.find(r => r.model === model && r.complexity === k).fidelity_spearman;
+  // one row per model, largest first; card "checks" = its 30 point boxes
+  const models = [
+    { key: "bb", name: "Black box (LightGBM)", sur: false, checks: bb.splits, numbers: bb.splits + bb.leaves, features: bb.features_used ?? bb.features, fid: null },
+    { key: "t8", name: "Depth-8 tree", sur: true, checks: s.tree8.splits, numbers: s.tree8.splits + s.tree8.leaves, features: s.tree8.features ?? null, fid: spear("surrogate_tree", 8) },
+    { key: "c6", name: "6-line scorecard", sur: true, main: true, checks: s.card6.bins, numbers: cardEdges + s.card6.bins + 1, features: s.card6.lines, fid: D.meta.printed_card.fidelity_spearman },
+    { key: "t3", name: "Depth-3 tree", sur: true, checks: s.tree3.splits, numbers: s.tree3.splits + s.tree3.leaves, features: s.tree3.features, fid: spear("surrogate_tree", 3) },
+  ];
+  const unitText = {
+    checks: ["decision points", "Each decision point is one yes/no check, or one box on the scorecard."],
+    numbers: ["numbers", "Every threshold and every output value a reader would have to look up: for the trees, split points and leaf values; for the scorecard, its range edges, its 30 point values and the starting score."],
+    features: ["features", `How many of the ${bb.features} input features the model actually uses at least once.`],
+  };
+  let unit = "checks";
+  const W = 700, H = 300, m = { l: 150, r: 92, t: 16, b: 36 }, svg = d3.select("#size-chart");
+  function draw() {
+    svg.selectAll("*").remove();
+    const rows = models.filter(r => r[unit] != null);
+    const x = d3.scaleLog().domain([1, 1e6]).range([m.l, W - m.r]);
+    const y = d3.scaleBand().domain(rows.map(r => r.key)).range([m.t, H - m.b]).padding(0.34);
+    const decades = [1, 10, 100, 1e3, 1e4, 1e5, 1e6];
+    svg.append("g").attr("class", "grid").selectAll("line").data(decades).join("line").attr("x1", x).attr("x2", x).attr("y1", m.t - 4).attr("y2", H - m.b);
+    svg.append("g").selectAll("text").data(decades).join("text").attr("x", x).attr("y", H - m.b + 18).attr("text-anchor", "middle")
+      .text(d => d >= 1e6 ? "1M" : d >= 1e3 ? d / 1e3 + "k" : d);
+    svg.append("text").attr("x", W - m.r).attr("y", H - 2).attr("text-anchor", "end").text("log scale: ×10 per gridline");
+    svg.append("g").selectAll("text").data(rows).join("text").attr("x", m.l - 10).attr("y", r => y(r.key) + y.bandwidth() / 2 + 4).attr("text-anchor", "end")
+      .style("fill", "var(--ink)").style("font-weight", r => r.main ? 600 : 400).text(r => r.name);
+    const bar = svg.append("g").selectAll("rect").data(rows).join("rect").attr("x", x(1)).attr("y", r => y(r.key)).attr("height", y.bandwidth()).attr("rx", 3)
+      .attr("fill", r => r.sur ? "var(--sur)" : "var(--bb)").attr("fill-opacity", r => r.sur && !r.main ? 0.5 : 1)
+      .attr("width", reduced ? (r => x(Math.max(1, r[unit])) - x(1)) : 0)
+      .on("mousemove", (e, r) => showTip(e, `<b>${r.name}</b><br>${r[unit].toLocaleString("en-US")} ${unitText[unit][0]}`)).on("mouseleave", hideTip);
+    if (!reduced) bar.transition().duration(650).ease(d3.easeCubicOut).attr("width", r => x(Math.max(1, r[unit])) - x(1));
+    svg.append("g").selectAll("text").data(rows).join("text").attr("x", r => x(Math.max(1, r[unit])) + 8).attr("y", r => y(r.key) + y.bandwidth() / 2 + 5)
+      .style("font-family", "var(--f-mono)").style("font-size", "13px").style("fill", "var(--ink)").text(r => r[unit].toLocaleString("en-US"));
+    const ratio = models[0][unit] / models[2][unit];
+    $("#size-ratio").innerHTML = `<b class="num">×${Math.round(ratio).toLocaleString("en-US")}</b>black box vs scorecard`;
+    $("#size-note").textContent = unitText[unit][1];
+  }
+  // reading time at 3 seconds per decision point / box
+  const human = sec => sec < 90 ? `${Math.round(sec)} s` : sec < 3600 ? `${(sec / 60).toFixed(1)} min` : sec < 86400 * 2 ? `${(sec / 3600).toFixed(0)} hours` : `${(sec / 86400).toFixed(1)} days`;
+  $("#readlist").innerHTML = `<div class="eyebrow" style="margin-bottom:4px">Time to read every check, at 3 seconds each</div>` + models.map(r => `
+    <div class="rr">
+      <div class="nm"><span class="sw" style="background:${r.sur ? "var(--sur)" : "var(--bb)"};opacity:${r.sur && !r.main ? 0.5 : 1}"></span>${r.name}</div>
+      <div class="tm">${human(r.checks * 3)}</div>
+      <div class="sub">${r.fid == null ? "the model being explained" : `<span class="fid">rank corr. ${r.fid.toFixed(2)}</span> with the black box`}${r.key === "bb" ? ", reading nonstop" : ""}</div>
+    </div>`).join("");
+  $("#size-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; unit = b.dataset.unit; document.querySelectorAll("#size-seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  draw();
+}
+const themeHooks = [];
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => setTimeout(() => themeHooks.forEach(f => f()), 30));
+new MutationObserver(() => setTimeout(() => themeHooks.forEach(f => f()), 30)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+/* ---------------- 02 fidelity ---------------- */
+function fidelitySection(D) {
+  let fam = "scorecard", met = "fidelity_r2";
+  const bbRow = D.curve.find(r => r.model === "black_box_lightgbm");
+  const W = 700, H = 360, m = { l: 52, r: 20, t: 20, b: 44 };
+  const svg = d3.select("#fid-chart");
+  const metName = { fidelity_r2: "Fidelity R²", fidelity_spearman: "Rank correlation with black box", decline_overlap: "Decline overlap (10% policy)", auc_true: "AUC on real defaults" };
+  const slider = $("#fid-k");
+  function rows(model) { return D.curve.filter(r => r.model === model).sort((a, b) => a.complexity - b.complexity); }
+  function draw() {
+    const sur = rows(`surrogate_${fam}`), dir = rows(`direct_${fam}`);
+    slider.max = sur.length; if (+slider.value > sur.length) slider.value = fam === "tree" ? 3 : 6;
+    const k = +slider.value;
+    const x = d3.scaleLinear().domain([1, sur.length]).range([m.l, W - m.r]);
+    const showDirect = met !== "fidelity_r2"; // direct models predict a different scale, so R² is not comparable
+    const vals = sur.map(r => r[met]).concat(showDirect ? dir.map(r => r[met]) : []);
+    const lo = met === "auc_true" ? 0.6 : 0, hi = met === "auc_true" ? 0.82 : 1;
+    const y = d3.scaleLinear().domain([lo, hi]).range([H - m.b, m.t]);
+    svg.selectAll("*").remove();
+    svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(5)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+    svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(sur.length).tickFormat(d3.format("d")).tickSizeOuter(0));
+    svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSizeOuter(0));
+    svg.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 6).attr("text-anchor", "middle").text(fam === "tree" ? "Tree depth" : "Features on the scorecard");
+    svg.append("text").attr("x", m.l).attr("y", 12).text(metName[met]);
+    const first = sur[0][met], last = sur.at(-1)[met], at = sur.find(r => r.complexity === (fam === "tree" ? 3 : 6))[met];
+    const sz = k => fam === "tree" ? `depth ${k}` : `${k} line${k > 1 ? "s" : ""}`;
+    $("#fid-title").textContent = met === "auc_true"
+      ? `Surrogate and direct ${fam === "tree" ? "trees" : "scorecards"} stay within ${d3.max(sur, (r, i) => Math.abs(r.auc_true - dir[i].auc_true)).toFixed(3)} AUC of each other, all below the black box's ${bbRow.auc_true.toFixed(3)}`
+      : `${metName[met]}: ${first.toFixed(2)} with ${sz(1)}, ${at.toFixed(2)} with ${sz(fam === "tree" ? 3 : 6)}, only ${last.toFixed(2)} with ${sz(sur.length)}`;
+    // black box reference
+    const ref = met === "auc_true" ? bbRow.auc_true : 1;
+    svg.append("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(ref)).attr("y2", y(ref)).attr("stroke", "var(--bb)").attr("stroke-dasharray", "5 4").attr("stroke-width", 1.5);
+    svg.append("text").attr("x", W - m.r).attr("y", y(ref) - 6).attr("text-anchor", "end").style("fill", "var(--bb)").text(`black box ${met === "auc_true" ? ref.toFixed(3) : "= 1"}`);
+    const line = d3.line().x(r => x(r.complexity)).y(r => y(r[met]));
+    if (showDirect) {
+      svg.append("path").attr("d", line(dir)).attr("fill", "none").attr("stroke", "var(--direct)").attr("stroke-width", 2);
+      svg.append("g").selectAll("circle").data(dir).join("circle").attr("cx", r => x(r.complexity)).attr("cy", r => y(r[met])).attr("r", 3.5).attr("fill", "var(--direct)")
+        .on("mousemove", (e, r) => showTip(e, `<b>Direct ${fam}</b>, size ${r.complexity}<br>${metName[met]}: ${r[met].toFixed(3)}`)).on("mouseleave", hideTip);
+    }
+    svg.append("path").attr("d", line(sur)).attr("fill", "none").attr("stroke", "var(--sur)").attr("stroke-width", 2.5);
+    svg.append("g").selectAll("circle").data(sur).join("circle").attr("cx", r => x(r.complexity)).attr("cy", r => y(r[met]))
+      .attr("r", r => r.complexity === k ? 7 : 4.5).attr("fill", r => r.complexity === k ? "var(--sur)" : "var(--panel)").attr("stroke", "var(--sur)").attr("stroke-width", 2)
+      .style("cursor", "pointer")
+      .on("mousemove", (e, r) => showTip(e, `<b>Surrogate ${fam}</b>, size ${r.complexity}<br>${metName[met]}: ${r[met].toFixed(3)}`)).on("mouseleave", hideTip)
+      .on("click", (e, r) => { slider.value = r.complexity; draw(); });
+    // legend
+    const lg = svg.append("g").attr("transform", `translate(${m.l + 12},${H - m.b - 18})`);
+    lg.append("rect").attr("width", 12).attr("height", 3).attr("y", -4).attr("fill", "var(--sur)"); lg.append("text").attr("x", 18).text("surrogate (learns the black box)");
+    if (showDirect) { lg.append("rect").attr("x", 230).attr("width", 12).attr("height", 3).attr("y", -4).attr("fill", "var(--direct)"); lg.append("text").attr("x", 248).text("direct (learns real outcomes)"); }
+    readout(sur, dir, k);
+  }
+  function readout(sur, dir, k) {
+    const s = sur.find(r => r.complexity === k), d = dir.find(r => r.complexity === k);
+    $("#fid-k-lab").textContent = fam === "tree" ? `depth ${k} (${s.n_leaves} rules)` : `${k} feature${k > 1 ? "s" : ""}`;
+    const feats = fam === "scorecard" ? sur.filter(r => r.complexity <= k).map(r => r.added_feature) : [];
+    $("#fid-readout").innerHTML = `
+      <div class="eyebrow">${fam === "tree" ? `Tree, depth ${k}` : `Scorecard, ${k} line${k > 1 ? "s" : ""}`}</div>
+      <div class="big">${s.fidelity_spearman.toFixed(2)} <span class="note" style="font-family:var(--f-body);font-size:14px;font-weight:400">rank correlation</span></div>
+      <table class="mtable"><tbody>
+        <tr><td>Fidelity R² (log-odds)</td><td>${s.fidelity_r2.toFixed(3)}</td></tr>
+        <tr><td>Decline overlap, 10% policy</td><td>${pct(s.decline_overlap, 1)}</td></tr>
+        <tr><td>AUC on real defaults</td><td>${s.auc_true.toFixed(3)}</td></tr>
+        <tr><td>Same-size direct model AUC</td><td>${d.auc_true.toFixed(3)}</td></tr>
+        <tr><td>Black box AUC</td><td>${bbRow.auc_true.toFixed(3)}</td></tr>
+      </tbody></table>
+      ${feats.length ? `<div class="note">Features on the card, in the order they were added:</div><div class="chips">${feats.map(f => `<span class="chip">${label(f)}</span>`).join("")}</div>` : `<div class="note">${s.n_leaves} rules. Each leaf holds at least 0.5% of applicants.</div>`}`;
+  }
+  $("#fam-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; fam = b.dataset.fam; document.querySelectorAll("#fam-seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); slider.value = fam === "tree" ? 3 : 6; draw(); });
+  $("#met-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; met = b.dataset.met; document.querySelectorAll("#met-seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); });
+  slider.addEventListener("input", draw);
+  draw();
+}
+
+/* ---------------- 03 3D landscape ---------------- */
+function landscape(D) {
+  const S = D.surfaces, host = $("#scene");
+  if (!window.THREE) { host.insertAdjacentHTML("beforeend", '<p class="loading" style="padding:20px">The 3D library did not load.</p>'); return; }
+  const nx = S.ext.length, nz = S.debt.length;
+  const maxRisk = Math.max(...[S.black_box, S.tree, S.card].flat(2));
+  const ramp = t => { // sequential: pale teal -> deep slate-red as risk rises
+    const stops = [[0, [214, 239, 236]], [0.35, [60, 170, 160]], [0.65, [214, 150, 60]], [1, [185, 65, 46]]];
+    for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [a, ca] = stops[i - 1], [b, cb] = stops[i], u = (t - a) / (b - a); return ca.map((v, j) => Math.round(v + (cb[j] - v) * u)); }
+    return stops.at(-1)[1];
+  };
+  $("#ramp").style.background = `linear-gradient(90deg, ${[0, .35, .65, 1].map(t => `rgb(${ramp(t).join(",")})`).join(",")})`;
+  $("#ramp-max").textContent = `0 – ${pct(maxRisk, 0)}`;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  host.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
+  camera.position.set(7.2, 5.6, 7.6);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.target.set(0, 0.9, 0); controls.minDistance = 5; controls.maxDistance = 22; controls.maxPolarAngle = Math.PI * 0.48;
+  controls.autoRotate = !reduced; controls.autoRotateSpeed = 0.6;
+  renderer.domElement.addEventListener("pointerdown", () => controls.autoRotate = false);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(4, 8, 3); scene.add(sun);
+  const SIZE = 6, HMAX = 3.2;
+  const gx = i => -SIZE / 2 + (i / (nx - 1)) * SIZE, gz = j => -SIZE / 2 + (j / (nz - 1)) * SIZE, gy = v => (v / maxRisk) * HMAX;
+
+  // smooth black-box surface
+  function surface(grid, opacity, colorAt) {
+    const geo = new THREE.BufferGeometry(), pos = [], col = [], idx = [];
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { pos.push(gx(i), gy(grid[i][j]), gz(j)); col.push(...(colorAt ? colorAt(i, j) : ramp(grid[i][j] / maxRisk)).map(c => c / 255)); }
+    for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nz - 1; j++) { const a = i * nz + j, b = a + 1, c = a + nz, d = c + 1; idx.push(a, c, b, b, c, d); }
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: opacity < 1, opacity }));
+    const wire = new THREE.LineSegments(new THREE.WireframeGeometry(geo), new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.12 }));
+    const g = new THREE.Group(); g.add(mesh, wire); return g;
+  }
+  // blocky surrogate: one column per grid cell
+  function columns(grid) {
+    const g = new THREE.Group(), cw = SIZE / (nx - 1) * 0.94, cd = SIZE / (nz - 1) * 0.94;
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshLambertMaterial(), nx * nz), m4 = new THREE.Matrix4(), c = new THREE.Color();
+    let n = 0;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const h = Math.max(0.02, gy(grid[i][j]));
+      m4.makeScale(cw, h, cd); m4.setPosition(gx(i), h / 2, gz(j)); mesh.setMatrixAt(n, m4);
+      const [r, gg, b] = ramp(grid[i][j] / maxRisk); c.setRGB(r / 255, gg / 255, b / 255); mesh.setColorAt(n, c); n++;
+    }
+    g.add(mesh); return g;
+  }
+  // scorecard error on the black box's surface: red = scorecard says safer than the black box (under-estimates risk)
+  const diff = S.card.map((r, i) => r.map((v, j) => v - S.black_box[i][j]));
+  const dMax = Math.max(...diff.flat().map(Math.abs));
+  const divRamp = d => { const t = Math.max(-1, Math.min(1, d / dMax)), n = [196, 200, 204], red = [198, 64, 46], blue = [40, 104, 196];
+    const c = t < 0 ? red : blue, u = Math.abs(t); return n.map((v, k) => Math.round(v + (c[k] - v) * u)); };
+  $("#ramp-diff").style.background = `linear-gradient(90deg, rgb(${divRamp(-dMax)}), rgb(${divRamp(0)}), rgb(${divRamp(dMax)}))`;
+  $("#ramp-diff-lab").textContent = `under-estimates ${pct(dMax, 0)} … over-estimates ${pct(dMax, 0)}`;
+  const layers = { bb: surface(S.black_box, 1), tree: columns(S.tree), card: columns(S.card), bbGhost: surface(S.black_box, 0.55),
+                   diff: surface(S.black_box, 1, (i, j) => divRamp(diff[i][j])) };
+  Object.values(layers).forEach(l => { l.visible = false; scene.add(l); });
+  // floor + axes
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.06, side: THREE.DoubleSide }));
+  floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const gridHelper = new THREE.GridHelper(SIZE, 7, 0x888888, 0x888888); gridHelper.material.transparent = true; gridHelper.material.opacity = 0.25; scene.add(gridHelper);
+  // HTML labels projected each frame
+  const labels = [];
+  function addLabel(text, v3) { const el = document.createElement("div"); el.className = "scene-label"; el.textContent = text; host.appendChild(el); labels.push({ el, v: v3 }); }
+  [0.1, 0.3, 0.5, 0.7].forEach(v => addLabel(v.toFixed(1), new THREE.Vector3(-SIZE / 2 + ((v - S.ext[0]) / (S.ext.at(-1) - S.ext[0])) * SIZE, 0, SIZE / 2 + 0.45)));
+  addLabel("external score →", new THREE.Vector3(0, 0, SIZE / 2 + 1.0));
+  [0, 0.5, 1.0].forEach(v => addLabel(v.toFixed(1), new THREE.Vector3(SIZE / 2 + 0.45, 0, -SIZE / 2 + (v / S.debt.at(-1)) * SIZE)));
+  addLabel("debt-to-credit →", new THREE.Vector3(SIZE / 2 + 1.25, 0, 0));
+  [0.1, 0.2, 0.3].filter(v => v < maxRisk).forEach(v => addLabel(pct(v), new THREE.Vector3(-SIZE / 2 - 0.3, gy(v), -SIZE / 2 - 0.3)));
+  const pole = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-SIZE / 2 - 0.3, 0, -SIZE / 2 - 0.3), new THREE.Vector3(-SIZE / 2 - 0.3, HMAX, -SIZE / 2 - 0.3)]), new THREE.LineBasicMaterial({ color: 0x888888 }));
+  scene.add(pole);
+  // hover marker
+  const marker = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(css("--ink")) }));
+  themeHooks.push(() => marker.material.color.set(css("--ink")));
+  marker.visible = false; scene.add(marker);
+
+  let mode = "bb";
+  function setMode(m) {
+    mode = m; layers.bb.visible = m === "bb"; layers.tree.visible = m === "tree"; layers.card.visible = m === "card" || m === "overlay"; layers.bbGhost.visible = m === "overlay";
+    layers.diff.visible = m === "diff"; $("#risk-legend").hidden = m === "diff"; $("#diff-legend").hidden = m !== "diff";
+    document.querySelectorAll("#scene-seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.show === m));
+  }
+  setMode("bb");
+  $("#scene-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setMode(b.dataset.show); });
+  // camera presets, eased
+  const CAMS = { three: [7.2, 5.6, 7.6], top: [0.001, 17.5, 1.2], side: [0, 1.9, 13] };
+  let tween = null;
+  function setCam(name) {
+    controls.autoRotate = false;
+    document.querySelectorAll("#cam-seg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.cam === name));
+    const from = camera.position.clone(), to = new THREE.Vector3(...CAMS[name]), t0 = performance.now(), dur = reduced ? 1 : 700;
+    tween = now => { const u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3); camera.position.lerpVectors(from, to, e); if (u >= 1) tween = null; };
+  }
+  $("#cam-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setCam(b.dataset.cam); });
+  window.scene3d = { setMode, setCam };
+
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+  renderer.domElement.addEventListener("pointermove", e => {
+    const rc = renderer.domElement.getBoundingClientRect();
+    mouse.set(((e.clientX - rc.left) / rc.width) * 2 - 1, -((e.clientY - rc.top) / rc.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    if (!ray.ray.intersectPlane(plane, hit)) return;
+    const i = Math.round((hit.x + SIZE / 2) / SIZE * (nx - 1)), j = Math.round((hit.z + SIZE / 2) / SIZE * (nz - 1));
+    if (i < 0 || j < 0 || i >= nx || j >= nz) { marker.visible = false; return; }
+    const v = mode === "tree" ? S.tree[i][j] : mode === "card" ? S.card[i][j] : S.black_box[i][j];
+    marker.visible = true; marker.scale.y = gy(v) + 0.5; marker.position.set(gx(i), (gy(v) + 0.5) / 2, gz(j));
+    $("#hud").innerHTML = `<div class="r"><span>External score</span><span>${S.ext[i].toFixed(2)}</span></div>
+      <div class="r"><span>Debt-to-credit</span><span>${S.debt[j].toFixed(2)}</span></div>
+      <div class="r" style="color:var(--bb)"><span>Black box risk</span><span>${pct(S.black_box[i][j], 1)}</span></div>
+      <div class="r" style="color:var(--sur)"><span>Scorecard risk</span><span>${pct(S.card[i][j], 1)}</span></div>
+      <div class="r" style="color:var(--sur)"><span>Depth-3 tree risk</span><span>${pct(S.tree[i][j], 1)}</span></div>
+      <div class="r"><span>Scorecard minus black box</span><span>${diff[i][j] >= 0 ? "+" : "−"}${pct(Math.abs(diff[i][j]), 1)}</span></div>`;
+  });
+  renderer.domElement.addEventListener("pointerleave", () => marker.visible = false);
+
+  function resize() { const w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(host); resize();
+  const v = new THREE.Vector3();
+  let visible = true;
+  new IntersectionObserver(es => visible = es[0].isIntersecting).observe(host);
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (!visible) return;
+    if (tween) tween(performance.now());
+    controls.update(); renderer.render(scene, camera);
+    const w = host.clientWidth, h = host.clientHeight;
+    labels.forEach(({ el, v: p }) => { v.copy(p).project(camera); el.style.left = ((v.x + 1) / 2 * w) + "px"; el.style.top = ((1 - v.y) / 2 * h) + "px"; el.style.display = v.z < 1 ? "" : "none"; });
+  })();
+}
+
+/* ---------------- 04 calculator ---------------- */
+function calculator(D) {
+  const L = D.card.lines, byF = Object.fromEntries(L.map(l => [l.feature, l]));
+  const factor = D.card.pdo / Math.LN2;
+  const cfg = [
+    { f: "EXT_SOURCE_MEAN", name: "External credit score (average of 3 bureaus)", min: 0.05, max: 0.85, step: 0.01, val: 0.45, show: v => v.toFixed(2) },
+    { f: "BUREAU_DEBT_TO_CREDIT_MAX", name: "Highest debt-to-credit on bureau loans", min: 0, max: 1.5, step: 0.01, val: 0.85, show: v => v.toFixed(2), miss: "No bureau loans" },
+    { f: "CREDIT_TO_GOODS", name: "Loan amount ÷ price of goods", min: 1.0, max: 1.6, step: 0.01, val: 1.12, show: v => v.toFixed(2) },
+    { f: "INST_LAST1Y_DAYS_LATE_MAX", name: "Worst days late on an installment, last year", min: 0, max: 30, step: 1, val: 0, show: v => `${v} days`, miss: "No installment history" },
+    { f: "DAYS_EMPLOYED", name: "Years in current job", min: 0, max: 40, step: 0.5, val: 4, show: v => `${v} yrs`, toModel: v => -v * 365.25, miss: "Not employed / pensioner" },
+    { f: "NAME_EDUCATION_TYPE=Higher education", name: "Higher education", bool: true, val: 0 },
+  ];
+  const state = Object.fromEntries(cfg.map(c => [c.f, { v: c.val, miss: false }]));
+  const host = $("#calc-inputs");
+  host.innerHTML = cfg.map((c, i) => c.bool
+    ? `<div class="calc-line"><label class="check" for="ci-${i}"><input type="checkbox" id="ci-${i}"> ${c.name}</label><div class="pts" id="cp-${i}"></div></div>`
+    : `<div class="calc-line"><div><label class="ctl" for="ci-${i}"><span>${c.name}: <span class="val" id="cv-${i}"></span></span>
+        <input type="range" id="ci-${i}" min="${c.min}" max="${c.max}" step="${c.step}" value="${c.val}"></label>
+        ${c.miss ? `<label class="check" for="cm-${i}"><input type="checkbox" id="cm-${i}"> ${c.miss}</label>` : ""}</div><div class="pts" id="cp-${i}"></div></div>`).join("");
+  // reality check: holdout applicants by scorecard total in 10-point bands, real default rate per band
+  const BAND = 10, bands = d3.rollups(D.card_hist || [], v => ({ n: d3.sum(v, r => r[1]), bad: d3.sum(v, r => r[2]) }), r => Math.floor(r[0] / BAND) * BAND)
+    .map(([b, s]) => ({ b, ...s, rate: s.bad / s.n })).filter(d => d.n >= 50).sort((a, b) => a.b - b.b);
+  function drawCal(total, risk) {
+    const svg = d3.select("#cal-chart"); svg.selectAll("*").remove();
+    if (!bands.length) return;
+    const W = 520, H = 200, m = { l: 40, r: 10, t: 10, b: 28 };
+    const x = d3.scaleBand().domain(bands.map(d => d.b)).range([m.l, W - m.r]).padding(0.15);
+    const y = d3.scaleLinear().domain([0, d3.max(bands, d => d.rate)]).nice().range([H - m.b, m.t]);
+    svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(4)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+    svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(".0%")).tickSizeOuter(0));
+    svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(bands.map(d => d.b).filter(b => b % 40 === 0)).tickSizeOuter(0));
+    const mine = Math.floor(total / BAND) * BAND, cut = D.meta.cut_card;
+    svg.append("g").selectAll("rect").data(bands).join("rect").attr("x", d => x(d.b)).attr("width", x.bandwidth()).attr("y", d => y(d.rate)).attr("height", d => y(0) - y(d.rate)).attr("rx", 2)
+      .attr("fill", d => d.b === mine ? "var(--sur)" : d.b + BAND - 1 <= cut ? "var(--bad)" : "var(--bb)").attr("fill-opacity", d => d.b === mine ? 1 : 0.35)
+      .on("mousemove", (e, d) => showTip(e, `<b>${d.b}–${d.b + BAND - 1} points</b><br>${d.n.toLocaleString("en-US")} applicants<br>${pct(d.rate, 1)} really defaulted`)).on("mouseleave", hideTip);
+    const hit = bands.find(d => d.b === mine);
+    $("#cal-title").textContent = hit
+      ? `At ${total} points, ${pct(hit.rate, 1)} of ${hit.n.toLocaleString("en-US")} real applicants in this band defaulted (the card predicts ${pct(risk, 1)})`
+      : `No holdout band has enough applicants at ${total} points`;
+  }
+  function binIndex(line, x) { // mirrors Binner.transform: count of edges <= x; missing -> last bin
+    if (x == null) return line.has_missing ? line.edges.length + 1 : 0;
+    let k = 0; for (const e of line.edges) if (x >= e) k++; return k;
+  }
+  function update() {
+    let total = D.card.base; const rows = [];
+    cfg.forEach((c, i) => {
+      const st = state[c.f], line = byF[c.f];
+      const x = c.bool ? st.v : st.miss ? null : (c.toModel ? c.toModel(st.v) : st.v);
+      const b = binIndex(line, x), p = line.points[b]; total += p;
+      rows.push({ c, p, max: Math.max(...line.points) });
+      if (!c.bool) { $(`#cv-${i}`).textContent = st.miss ? "missing" : c.show(st.v); $(`#ci-${i}`).disabled = st.miss; }
+      $(`#cp-${i}`).textContent = "+" + p;
+    });
+    const logit = -Math.log(D.card.base_odds) - (total - D.card.base_score) / factor, risk = 1 / (1 + Math.exp(-logit));
+    const cut = D.meta.cut_card, declined = total <= cut;
+    const lost = rows.map(r => ({ name: r.c.name, lost: r.max - r.p })).filter(r => r.lost > 0).sort((a, b) => b.lost - a.lost).slice(0, 3);
+    const lo = 440, hi = 650, w = v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100));
+    $("#ticket").innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div><div class="eyebrow">Score</div><div class="total">${total}</div></div>
+        <span class="stamp ${declined ? "no" : "ok"}">${declined ? "Declined" : "Approved"}</span>
+      </div>
+      <div class="pointsbar" aria-hidden="true"><b style="width:${w(total)}%"></b><i style="left:${w(cut)}%"></i></div>
+      <div class="note">Predicted default risk <b class="num" style="color:var(--ink)">${pct(risk, 1)}</b> · cut-off ${Math.round(cut)} points (red mark)</div>
+      ${lost.length ? `<div class="note"><b style="color:var(--ink)">Reasons given to the applicant</b> (most points lost):<br>${lost.map(l => `${l.name}: −${l.lost} points`).join("<br>")}</div>` : `<div class="note">Full points on every line.</div>`}`;
+    drawCal(total, risk);
+    drawTree(state.EXT_SOURCE_MEAN.v, state.BUREAU_DEBT_TO_CREDIT_MAX.miss ? null : state.BUREAU_DEBT_TO_CREDIT_MAX.v);
+  }
+  cfg.forEach((c, i) => {
+    const inp = $(`#ci-${i}`);
+    inp.addEventListener("input", () => { state[c.f].v = c.bool ? (inp.checked ? 1 : 0) : +inp.value; update(); });
+    if (c.miss) $(`#cm-${i}`).addEventListener("change", e => { state[c.f].miss = e.target.checked; update(); });
+  });
+  // tree
+  function drawTree(ext, debt) {
+    const svg = d3.select("#tree-svg"); svg.selectAll("*").remove();
+    const vals = { EXT_SOURCE_MEAN: ext, EXT_SOURCE_MIN: ext, EXT_SOURCE_PROD: ext ** 3, BUREAU_DEBT_TO_CREDIT_MAX: debt };
+    const root = d3.hierarchy(D.tree, n => n.feature ? [n.left, n.right] : null);
+    d3.tree().size([500, 190])(root);
+    // active path
+    let n = D.tree; const active = new Set([n.id]);
+    while (n.feature) { const v = vals[n.feature]; const left = v == null ? n.missing_left : v <= n.threshold; n = left ? n.left : n.right; active.add(n.id); }
+    const g = svg.append("g").attr("transform", "translate(10,22)");
+    g.selectAll("path").data(root.links()).join("path").attr("d", d3.linkVertical().x(d => d.x).y(d => d.y)).attr("fill", "none")
+      .attr("stroke", d => active.has(d.target.data.id) ? "var(--sur)" : "var(--rule)").attr("stroke-width", d => active.has(d.target.data.id) ? 3 : 1.5);
+    const nodes = g.selectAll("g.n").data(root.descendants()).join("g").attr("transform", d => `translate(${d.x},${d.y})`);
+    nodes.filter(d => d.data.feature).append("text").attr("text-anchor", "middle").attr("y", -8).style("font-size", "10.5px")
+      .style("fill", d => active.has(d.data.id) ? "var(--ink)" : "var(--faint)")
+      .text(d => `${d.data.feature.replace("EXT_SOURCE_", "ext ").replace("BUREAU_DEBT_TO_CREDIT_MAX", "debt ratio").toLowerCase()} ≤ ${d.data.threshold.toFixed(2)}`);
+    nodes.append("circle").attr("r", d => d.data.feature ? 4 : 0).attr("fill", d => active.has(d.data.id) ? "var(--sur)" : "var(--rule)");
+    const leaves = nodes.filter(d => !d.data.feature);
+    leaves.append("rect").attr("x", -26).attr("y", -10).attr("width", 52).attr("height", 22).attr("rx", 4)
+      .attr("fill", d => active.has(d.data.id) ? "var(--sur)" : "var(--panel)").attr("stroke", d => active.has(d.data.id) ? "var(--sur)" : "var(--rule)");
+    leaves.append("text").attr("text-anchor", "middle").attr("y", 5).style("font-family", "var(--f-mono)").style("font-size", "11px")
+      .style("fill", d => active.has(d.data.id) ? "var(--panel)" : "var(--muted)").text(d => pct(d.data.prob, 1));
+    const leaf = [...active].pop();
+    const lp = root.descendants().find(d => d.data.id === leaf).data.prob;
+    $("#tree-note").textContent = `This applicant ends in a leaf with ${pct(lp, 1)} predicted risk. Left branch = condition true. Assumes the three external scores are equal.`;
+  }
+  update();
+}
+
+/* ---------------- 05 scatter ---------------- */
+function scatter(D) {
+  const W = 900, H = 430, m = { l: 56, r: 20, t: 16, b: 44 };
+  const pts = D.scatter; // [bb_prob, card_points, tree_prob, defaulted]
+  const svg = d3.select("#sc-chart");
+  const x = d3.scaleLog().domain([0.005, 0.8]).range([m.l, W - m.r]).clamp(true);
+  const y = d3.scaleLinear().domain(d3.extent(pts, p => p[1])).nice().range([H - m.b, m.t]);
+  svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(6)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+  svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0.01, 0.02, 0.05, 0.1, 0.2, 0.5]).tickFormat(d3.format(".0%")).tickSizeOuter(0));
+  svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(6).tickSizeOuter(0));
+  svg.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 6).attr("text-anchor", "middle").text("Black-box predicted risk (log scale) →");
+  svg.append("text").attr("transform", `translate(14,${(m.t + H - m.b) / 2}) rotate(-90)`).attr("text-anchor", "middle").text("Scorecard points (higher = safer) →");
+  const quad = svg.append("g");
+  const dots = svg.append("g");
+  const sorted = pts.slice().sort((a, b) => a[3] - b[3]); // defaulters on top
+  dots.selectAll("circle").data(sorted).join("circle").attr("cx", p => x(p[0])).attr("cy", p => y(p[1])).attr("r", p => p[3] ? 2.6 : 2)
+    .attr("fill", p => p[3] ? "var(--bad)" : "var(--faint)").attr("fill-opacity", p => p[3] ? 0.85 : 0.35)
+    .on("mousemove", (e, p) => showTip(e, `Black box <b>${pct(p[0], 1)}</b> · Scorecard <b>${p[1]} pts</b><br>Depth-3 tree ${pct(p[2], 1)}<br>${p[3] ? "Defaulted" : "Repaid"}`)).on("mouseleave", hideTip);
+  const vline = svg.append("line").attr("stroke", "var(--bb)").attr("stroke-width", 1.5).attr("stroke-dasharray", "5 4");
+  const hline = svg.append("line").attr("stroke", "var(--sur)").attr("stroke-width", 1.5).attr("stroke-dasharray", "5 4");
+  const vlab = svg.append("text").style("fill", "var(--bb)"), hlab = svg.append("text").style("fill", "var(--sur)").attr("text-anchor", "end");
+  const qlabs = svg.append("g");
+  function update() {
+    const rate = +$("#pol").value / 100; $("#pol-lab").textContent = Math.round(rate * 100) + "%";
+    const bbCut = d3.quantile(pts.map(p => p[0]).sort(d3.ascending), 1 - rate);
+    const cardCut = d3.quantile(pts.map(p => p[1]).sort(d3.ascending), rate);
+    vline.attr("x1", x(bbCut)).attr("x2", x(bbCut)).attr("y1", m.t).attr("y2", H - m.b);
+    hline.attr("x1", m.l).attr("x2", W - m.r).attr("y1", y(cardCut)).attr("y2", y(cardCut));
+    vlab.attr("x", x(bbCut) + 6).attr("y", m.t + 12).text(`black box declines →`);
+    hlab.attr("x", W - m.r - 4).attr("y", y(cardCut) + 16).text(`↓ scorecard declines`);
+    const q = { both: 0, bbOnly: 0, cardOnly: 0 };
+    pts.forEach(p => { const a = p[0] >= bbCut, b = p[1] <= cardCut; if (a && b) q.both++; else if (a) q.bbOnly++; else if (b) q.cardOnly++; });
+    quad.selectAll("*").remove();
+    quad.append("rect").attr("x", x(bbCut)).attr("y", y(cardCut)).attr("width", W - m.r - x(bbCut)).attr("height", H - m.b - y(cardCut)).attr("fill", "var(--bad-soft)");
+    qlabs.selectAll("*").remove();
+    const t = (tx, ty, s, anchor = "start") => qlabs.append("text").attr("x", tx).attr("y", ty).attr("text-anchor", anchor).style("fill", "var(--ink)").style("font-size", "12px").text(s);
+    t(W - m.r - 6, H - m.b - 8, `declined by both: ${q.both}`, "end");
+    t(W - m.r - 6, m.t + 30, `black box only: ${q.bbOnly}`, "end");
+    t(m.l + 6, H - m.b - 8, `scorecard only: ${q.cardOnly}`);
+    const pc = D.policy_curve.reduce((a, b) => Math.abs(b.rate - rate) < Math.abs(a.rate - rate) ? b : a);
+    $("#st-ov").textContent = pct(pc.card_overlap); $("#st-bb").textContent = pct(pc.bb_bad_caught); $("#st-card").textContent = pct(pc.card_bad_caught);
+    $("#sc-title").textContent = `Declining the riskiest ${Math.round(rate * 100)}%, the scorecard agrees on ${pct(pc.card_overlap)} of the black box's declines and catches ${pct(pc.card_bad_caught)} of defaulters vs ${pct(pc.bb_bad_caught)}`;
+  }
+  $("#pol").addEventListener("input", update); update();
+}
+
+/* ---------------- 06 SHAP ---------------- */
+function shapSection(D) {
+  const W = 620, H = 520, m = { l: 250, r: 50, t: 6, b: 30 };
+  const rows = D.shap_imp, svg = d3.select("#imp-chart");
+  const x = d3.scaleLinear().domain([0, d3.max(rows, r => r.value)]).nice().range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(rows.map(r => r.feature)).range([m.t, H - m.b]).padding(0.28);
+  svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(4)).join("line").attr("y1", m.t).attr("y2", H - m.b).attr("x1", x).attr("x2", x);
+  svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(4).tickSizeOuter(0));
+  const sens = f => f === "CODE_GENDER";
+  svg.append("g").selectAll("rect").data(rows).join("rect").attr("x", m.l).attr("y", r => y(r.feature)).attr("height", y.bandwidth()).attr("width", r => x(r.value) - m.l).attr("rx", 2)
+    .attr("fill", r => sens(r.feature) ? "var(--bad)" : (r.in_card || r.in_tree) ? "var(--sur)" : "var(--bb)").attr("fill-opacity", r => sens(r.feature) || r.in_card || r.in_tree ? 1 : 0.45)
+    .on("mousemove", (e, r) => showTip(e, `<b>${label(r.feature)}</b><br>mean |SHAP| ${r.value.toFixed(3)} log-odds<br>${r.in_card ? "On the scorecard" : r.in_tree ? "In the depth-3 tree" : "Not used by the 6-line scorecard"}`)).on("mouseleave", hideTip);
+  svg.append("g").selectAll("text").data(rows).join("text").attr("x", m.l - 8).attr("y", r => y(r.feature) + y.bandwidth() / 2 + 4).attr("text-anchor", "end")
+    .style("fill", r => sens(r.feature) ? "var(--bad)" : "var(--ink)").style("font-weight", r => sens(r.feature) ? 600 : 400).text((r, i) => `${i + 1}. ${label(r.feature)}`);
+  svg.append("g").selectAll("text").data(rows).join("text").attr("x", r => x(r.value) + 5).attr("y", r => y(r.feature) + y.bandwidth() / 2 + 4).style("font-family", "var(--f-mono)").style("font-size", "11px").text(r => r.value.toFixed(3));
+  $("#imp-note").textContent = `Mean absolute SHAP value, black box, 6,000 holdout applicants. The top 10 features hold only ${pct(D.shap_share.top10)} of the total; the 6 scorecard features about ${pct(D.shap_share.card6)}. That long tail is why no small surrogate copies the black box exactly.`;
+
+  // dependence
+  const sel = $("#dep-sel");
+  sel.innerHTML = D.dependence.map((d, i) => `<option value="${i}">${label(d.feature)}</option>`).join("");
+  const dW = 420, dH = 330, dm = { l: 46, r: 14, t: 12, b: 40 }, dsvg = d3.select("#dep-chart");
+  function drawDep() {
+    const d = D.dependence[+sel.value]; dsvg.selectAll("*").remove();
+    const isBool = d.edges.length === 1 && d.edges[0] === 0.5;
+    const xs = d.points.map(p => p[0]).sort(d3.ascending), lo = d3.quantile(xs, 0.01), hi = d3.quantile(xs, 0.99);
+    const P = d.points.filter(p => p[0] >= lo && p[0] <= hi);
+    const stepY = v => { let k = 0; for (const e of d.edges) if (v >= e) k++; return d.coef[k] + d.step_shift; };
+    const yv = P.map(p => p[1]).concat(d.coef.map(c => c + d.step_shift));
+    const x = isBool ? d3.scaleLinear().domain([-0.6, 1.6]).range([dm.l, dW - dm.r]) : d3.scaleLinear().domain([lo, hi]).nice().range([dm.l, dW - dm.r]);
+    const y = d3.scaleLinear().domain(d3.extent(yv)).nice().range([dH - dm.b, dm.t]);
+    dsvg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(5)).join("line").attr("x1", dm.l).attr("x2", dW - dm.r).attr("y1", y).attr("y2", y);
+    dsvg.append("g").attr("class", "ax").attr("transform", `translate(0,${dH - dm.b})`).call(isBool ? d3.axisBottom(x).tickValues([0, 1]).tickFormat(v => v ? "yes" : "no") : d3.axisBottom(x).ticks(5).tickSizeOuter(0));
+    dsvg.append("g").attr("class", "ax").attr("transform", `translate(${dm.l},0)`).call(d3.axisLeft(y).ticks(5).tickSizeOuter(0));
+    dsvg.append("text").attr("x", dm.l).attr("y", dH - 6).text(label(d.feature));
+    dsvg.append("text").attr("transform", `translate(12,${dH / 2}) rotate(-90)`).attr("text-anchor", "middle").text("effect on log-odds of default");
+    const jitter = () => (Math.random() - 0.5) * 0.3;
+    dsvg.append("g").selectAll("circle").data(P).join("circle").attr("cx", p => x(isBool ? p[0] + jitter() : p[0])).attr("cy", p => y(p[1])).attr("r", 2).attr("fill", "var(--bb)").attr("fill-opacity", 0.3);
+    if (isBool) {
+      [0, 1].forEach(v => dsvg.append("line").attr("x1", x(v) - 40).attr("x2", x(v) + 40).attr("y1", y(stepY(v))).attr("y2", y(stepY(v))).attr("stroke", "var(--sur)").attr("stroke-width", 3));
+    } else {
+      const xsS = d3.range(0, 201).map(i => lo + (hi - lo) * i / 200);
+      dsvg.append("path").attr("d", d3.line().curve(d3.curveStepAfter).x(v => x(v)).y(v => y(stepY(v)))(xsS)).attr("fill", "none").attr("stroke", "var(--sur)").attr("stroke-width", 3);
+    }
+  }
+  sel.addEventListener("change", drawDep); drawDep();
+}
+
+/* ---------------- 07 LIME ---------------- */
+function limeSection(D) {
+  const S = D.lime_summary;
+  $("#lime-stats").innerHTML = `
+    <div class="panel"><div class="eyebrow">LIME vs SHAP</div><div class="kpi" style="border:0;padding:6px 0"><div class="v num">${(S.lime_vs_shap_top5_overlap * 5).toFixed(1)}<small> / 5</small></div><div class="l">top-5 features in common, on average over ${S.n} applicants</div></div></div>
+    <div class="panel"><div class="eyebrow">LIME vs itself</div><div class="kpi" style="border:0;padding:6px 0"><div class="v num">${(S.lime_seed_stability_top5 * 5).toFixed(1)}<small> / 5</small></div><div class="l">top-5 features kept when LIME is rerun with a new seed</div></div></div>
+    <div class="panel"><div class="eyebrow">SHAP vs itself</div><div class="kpi" style="border:0;padding:6px 0"><div class="v num">5.0<small> / 5</small></div><div class="l">TreeSHAP is exact for tree models, so a rerun gives identical values</div></div></div>`;
+  let run = 0, idx = 0, list = D.applicants;
+  const groupName = { both_decline: "Declined by both", bb_only: "Declined by black box only", card_only: "Declined by scorecard only", both_approve: "Approved by both" };
+  function bars(items, valueKey, labelFn, color, maxAbs, valFmt) {
+    return `<div class="bars">${items.map(it => {
+      const v = it[valueKey], w = Math.min(50, Math.abs(v) / maxAbs * 50), left = v >= 0 ? 50 : 50 - w;
+      return `<div class="bar"><div class="lab"><span>${labelFn(it)}</span><span>${valFmt(v)}</span></div><div class="track"><span class="mid"></span><b style="left:${left}%;width:${w}%;background:${v >= 0 ? "var(--bad)" : color}"></b></div></div>`;
+    }).join("")}</div>`;
+  }
+  function render() {
+    const a = list[idx]; if (!a) return;
+    const maxShap = Math.max(...a.shap.map(s => Math.abs(s.shap)));
+    const lime = a.lime[run], maxLime = Math.max(...lime.map(l => Math.abs(l.weight)));
+    const other = a.lime[1 - run].map(l => l.feature);
+    const shapSet = new Set(a.shap.slice(0, 5).map(s => s.feature));
+    const cardRows = a.card_lines.map(l => ({ ...l, lost: l.max - l.points })).sort((p, q) => q.lost - p.lost);
+    const showVal = (v, f) => {
+      if (v == null) return "missing";
+      if (f === "DAYS_EMPLOYED" || f === "YEARS_EMPLOYED") return `${(f === "DAYS_EMPLOYED" ? -v / 365.25 : v).toFixed(1)} yrs`;
+      if (f && f.includes("=")) return v ? "yes" : "no";
+      if (f === "CODE_GENDER") return v;
+      if (typeof v !== "number") return v;
+      if (Number.isInteger(v)) return v.toLocaleString("en-US");
+      return Math.abs(v) >= 100 ? Math.round(v).toLocaleString("en-US") : (+v).toFixed(3);
+    };
+    const GENDER = ["F", "M"]; // pandas category order for CODE_GENDER after dropping XNA
+    const ruleText = l => {
+      let t = l.rule;
+      if (l.feature === "CODE_GENDER") t = t.replace(/CODE_GENDER=(\d)/, (_, k) => `Gender = ${GENDER[+k] ?? k}`);
+      else if (/=\d+$/.test(t) && !/[<>]/.test(t)) t = t.replace(l.feature + "=", label(l.feature) + " = category #");
+      else t = t.replace(l.feature, label(l.feature));
+      return t;
+    };
+    $("#app-view").innerHTML = `
+      <div class="app-head">
+        <span class="id">Applicant ${a.id} · ${idx + 1} of ${list.length}</span>
+        <span class="tag">${groupName[a.group]}</span>
+        <span class="tag ${a.defaulted ? "bad" : ""}">${a.defaulted ? "Really defaulted" : "Really repaid"}</span>
+        <span class="note">Black box <b class="num" style="color:var(--ink)">${pct(a.bb_prob, 1)}</b> · Scorecard <b class="num" style="color:var(--ink)">${a.card_points} pts</b> · Depth-3 tree <b class="num" style="color:var(--ink)">${pct(a.tree_leaf_prob, 1)}</b></span>
+      </div>
+      <div class="three">
+        <div class="xcol"><h3>Scorecard <span>${a.card_points} pts</span></h3><div class="sub">Points lost on each line against the best possible. These are the reasons a declined applicant would be given.</div>
+          <div class="bars">${cardRows.map(l => `<div class="bar"><div class="lab"><span>${label(l.feature)} = ${showVal(l.value, l.feature)}</span><span>${l.points}/${l.max}</span></div><div class="track"><b style="left:0;width:${l.max ? l.points / l.max * 100 : 0}%;background:var(--sur)"></b></div></div>`).join("")}</div></div>
+        <div class="xcol"><h3>SHAP <span>exact</span></h3><div class="sub">Each feature's push on the black box's log-odds. Red raises risk, slate lowers it.</div>
+          ${bars(a.shap, "shap", s => `${label(s.feature)} = ${showVal(s.value, s.feature)}`, "var(--bb)", maxShap, v => (v > 0 ? "+" : "") + v.toFixed(3))}</div>
+        <div class="xcol"><h3>LIME <span>run ${run ? "B" : "A"}</span></h3><div class="sub">Weights of a local linear fit, in probability points. Underlined = also in SHAP's top 5; * = missing from the other LIME run.</div>
+          ${bars(lime, "weight", l => `<span style="${shapSet.has(l.feature) ? "text-decoration:underline;text-decoration-color:var(--sur);text-underline-offset:3px" : ""}">${ruleText(l)}</span>${other.includes(l.feature) ? "" : " *"}`, "var(--bb)", maxLime, v => (v > 0 ? "+" : "") + (v * 100).toFixed(2))}</div>
+      </div>
+      <div class="path"><b style="color:var(--ink)">Depth-3 tree path:</b> ${a.tree_path.map(s => `<code>${label(s.feature)} ${s.left ? "≤" : ">"} ${s.threshold}</code>`).join(" → ")} → leaf risk ${pct(a.tree_leaf_prob, 1)}</div>`;
+  }
+  $("#app-group").addEventListener("change", e => { list = e.target.value === "all" ? D.applicants : D.applicants.filter(a => a.group === e.target.value); idx = 0; render(); });
+  $("#app-prev").addEventListener("click", () => { idx = (idx - 1 + list.length) % list.length; render(); });
+  $("#app-next").addEventListener("click", () => { idx = (idx + 1) % list.length; render(); });
+  $("#lime-seg").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; run = +b.dataset.run; document.querySelectorAll("#lime-seg button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+  // start on a disagreement case: most instructive
+  list = D.applicants; idx = Math.max(0, list.findIndex(a => a.group === "bb_only")); render();
+}
+
+/* ---------------- 08 findings ---------------- */
+function findings(D) {
+  const pc = D.meta.printed_card, S = D.lime_summary, card15 = D.curve.find(r => r.model === "surrogate_scorecard" && r.complexity === 15);
+  const lift = (pc.auc_true - 0.5) / (D.meta.bb.holdout_auc - 0.5);
+  const F = [
+    ["Six lines keep most of the signal", `The 6-line scorecard keeps ${pct(lift)} of the black box's lift over random guessing (AUC ${pc.auc_true.toFixed(3)} vs ${D.meta.bb.holdout_auc.toFixed(3)}). Going to 15 lines only reaches ${card15.auc_true.toFixed(3)}.`],
+    ["Learning from the black box helps small trees", "At every depth, a tree trained on the black box's predictions beats a same-sized tree trained on real outcomes. Its smooth risk scores are a less noisy target than 0/1 labels."],
+    ["Same direction, different strength", "Every scorecard feature pushes risk the same way as the black box's SHAP values. The steps are taller because each line also carries correlated features left off the card."],
+    ["The surrogate hides gender", `Gender is the black box's 3rd most important feature but is not on the scorecard, so an audit of the surrogate alone would miss it. The scorecard still declines ${D.gender ? pct(D.gender.groups.M.card_decline_rate, 1) : "more"} of men vs ${D.gender ? pct(D.gender.groups.F.card_decline_rate, 1) : "fewer"} of women: other features carry the signal.`],
+    ["LIME is unstable here", `LIME and SHAP share ${(S.lime_vs_shap_top5_overlap * 5).toFixed(1)} of 5 top features on average, and LIME keeps only ${(S.lime_seed_stability_top5 * 5).toFixed(1)} of its own 5 when rerun. With 369 correlated features, random perturbations give shifting answers. Exact TreeSHAP does not.`],
+    ["Explanations point outward", "Both models lean most on external bureau scores whose formulas are not public. \"Your external score is low\" is faithful, but it tells the applicant little they can act on."],
+  ];
+  $("#findings-list").innerHTML = F.map((f, i) => `<div class="finding"><div class="n">${i + 1}</div><div><h3>${f[0]}</h3><p>${f[1]}</p></div></div>`).join("");
+}
+
+/* ---------------- 01 pipeline diagram ---------------- */
+function flowDiagram(D) {
+  const svg = d3.select("#flow"), s = D.sizes;
+  svg.append("defs").html(`<marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"></path></marker>`);
+  const W = 168, H = 64;
+  const N = {
+    data:  { x: 16,  y: 118, t: "7 tables", s: `${D.meta.n_applicants.toLocaleString("en-US")} applicants`, c: "var(--muted)" },
+    feat:  { x: 214, y: 118, t: `${s.black_box.features} features`, s: "one row per applicant", c: "var(--muted)" },
+    bb:    { x: 412, y: 118, t: "LightGBM black box", s: `${s.black_box.trees.toLocaleString("en-US")} trees, 5 folds`, c: "var(--bb)" },
+    pred:  { x: 610, y: 118, t: "Predicted risk", s: "log-odds per applicant", c: "var(--bb)" },
+    sur:   { x: 808, y: 118, t: "Surrogates", s: "depth-1–8 trees · scorecards", c: "var(--sur)", strong: true },
+    label: { x: 214, y: 226, t: "Real outcomes", s: `${pct(D.meta.default_rate, 1)} defaulted`, c: "var(--direct)" },
+    direct:{ x: 808, y: 226, t: "Direct baseline", s: "same sizes, real labels", c: "var(--direct)" },
+    check: { x: 610, y: 12,  t: "SHAP · LIME", s: "look inside the black box", c: "var(--muted)" },
+  };
+  const mid = (n, side) => side === "r" ? [n.x + W, n.y + H / 2] : side === "l" ? [n.x, n.y + H / 2] : side === "t" ? [n.x + W / 2, n.y] : [n.x + W / 2, n.y + H];
+  const edges = [
+    [mid(N.data, "r"), mid(N.feat, "l"), "join + aggregate"], [mid(N.feat, "r"), mid(N.bb, "l"), ""], [mid(N.bb, "r"), mid(N.pred, "l"), ""],
+    [mid(N.pred, "r"), mid(N.sur, "l"), "learn to copy"], [mid(N.label, "t"), [N.bb.x + 40, N.bb.y + H], "train"],
+    [mid(N.label, "r"), mid(N.direct, "l"), "learn the labels", true], [[N.check.x + 30, N.check.y + H], [N.bb.x + W - 20, N.bb.y], "explain"],
+    [[N.check.x + W - 10, N.check.y + H / 2], [N.sur.x + W / 2, N.sur.y], "check"],
+  ];
+  const g = svg.append("g");
+  edges.forEach(([a, b, lab, dashed]) => {
+    const path = Math.abs(a[1] - b[1]) < 2 ? `M${a[0]},${a[1]} L${b[0] - 2},${b[1]}` : `M${a[0]},${a[1]} C${a[0]},${(a[1] + b[1]) / 2} ${b[0]},${(a[1] + b[1]) / 2} ${b[0]},${b[1] + (b[1] > a[1] ? -2 : 2)}`;
+    g.append("path").attr("d", path).attr("fill", "none").attr("stroke", "var(--faint)").attr("stroke-width", 1.5).attr("stroke-dasharray", dashed ? "5 4" : null).attr("marker-end", "url(#arw)");
+    if (lab) g.append("text").attr("x", (a[0] + b[0]) / 2).attr("y", (a[1] + b[1]) / 2 - 8).attr("text-anchor", "middle").style("font-size", "11.5px").text(lab);
+  });
+  Object.values(N).forEach(n => {
+    const b = svg.append("g").attr("transform", `translate(${n.x},${n.y})`);
+    b.append("rect").attr("width", W).attr("height", H).attr("rx", 6).attr("fill", n.strong ? "var(--sur-soft)" : "var(--panel)").attr("stroke", n.c).attr("stroke-width", n.strong ? 2.5 : 1.5);
+    b.append("text").attr("x", 14).attr("y", 26).style("fill", "var(--ink)").style("font-weight", 600).style("font-size", "14px").text(n.t);
+    b.append("text").attr("x", 14).attr("y", 46).style("font-size", "12px").text(n.s);
+  });
+}
+
+/* ---------------- 02 trade-off ---------------- */
+function tradeoff(D) {
+  const pts = [];
+  D.curve.filter(r => r.model === "surrogate_tree").forEach(r => pts.push({ fam: "tree", size: r.n_leaves - 1, rho: r.fidelity_spearman, auc: r.auc_true, lab: `Depth-${r.complexity} tree`, k: r.complexity }));
+  const sizes = Object.fromEntries((D.card_sizes || []).map(c => [c.k, c.boxes]));
+  D.curve.filter(r => r.model === "surrogate_scorecard").forEach(r => pts.push({ fam: "card", size: sizes[r.complexity] ?? r.complexity * 5, rho: r.fidelity_spearman, auc: r.auc_true, lab: `${r.complexity}-line scorecard`, k: r.complexity }));
+  const bb = { fam: "bb", size: D.sizes.black_box.splits, rho: 1, auc: D.meta.bb.holdout_auc, lab: "Black box" };
+  // best fidelity at or below each size (the frontier)
+  const sorted = pts.slice().sort((a, b) => a.size - b.size); let best = -1; const front = [];
+  sorted.forEach(p => { if (p.rho > best) { best = p.rho; front.push(p); } });
+  front.push(bb);
+  const W = 900, H = 400, m = { l: 56, r: 30, t: 20, b: 46 }, svg = d3.select("#to-chart");
+  const x = d3.scaleLog().domain([1, 3e5]).range([m.l, W - m.r]), y = d3.scaleLinear().domain([0.55, 1.01]).range([H - m.b, m.t]);
+  svg.append("g").attr("class", "grid").selectAll("line").data(y.ticks(5)).join("line").attr("x1", m.l).attr("x2", W - m.r).attr("y1", y).attr("y2", y);
+  svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([1, 10, 100, 1e3, 1e4, 1e5]).tickFormat(d => d >= 1e3 ? d / 1e3 + "k" : d).tickSizeOuter(0));
+  svg.append("g").attr("class", "ax").attr("transform", `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSizeOuter(0));
+  svg.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 8).attr("text-anchor", "middle").text("Things to read: decision points or point boxes (log scale) →");
+  svg.append("text").attr("transform", `translate(14,${(m.t + H - m.b) / 2}) rotate(-90)`).attr("text-anchor", "middle").text("Rank correlation with the black box →");
+  svg.append("path").attr("d", d3.line().x(p => x(p.size)).y(p => y(p.rho)).curve(d3.curveMonotoneX)(front)).attr("fill", "none").attr("stroke", "var(--faint)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4 4");
+  const card6 = pts.find(p => p.fam === "card" && p.k === 6);
+  const all = pts.concat([bb]);
+  svg.append("g").selectAll("path").data(all).join("path")
+    .attr("d", p => p.fam === "tree" ? d3.symbol(d3.symbolTriangle, 70)() : d3.symbol(d3.symbolCircle, p === card6 ? 260 : p.fam === "bb" ? 200 : 70)())
+    .attr("transform", p => `translate(${x(p.size)},${y(p.rho)})`)
+    .attr("fill", p => p.fam === "bb" ? "var(--bb)" : p === card6 ? "var(--sur)" : "var(--panel)")
+    .attr("stroke", p => p.fam === "bb" ? "var(--bb)" : "var(--sur)").attr("stroke-width", 2)
+    .on("mousemove", (e, p) => showTip(e, `<b>${p.lab}</b><br>${p.size.toLocaleString("en-US")} things to read<br>rank corr. ${p.rho.toFixed(3)} · AUC ${p.auc.toFixed(3)}`)).on("mouseleave", hideTip);
+  const note = (p, txt, dx, dy, anchor = "start") => {
+    svg.append("line").attr("x1", x(p.size)).attr("y1", y(p.rho)).attr("x2", x(p.size) + dx * 0.8).attr("y2", y(p.rho) + dy * 0.8).attr("stroke", "var(--muted)");
+    svg.append("text").attr("x", x(p.size) + dx).attr("y", y(p.rho) + dy).attr("text-anchor", anchor).style("fill", "var(--ink)").style("font-weight", 600).text(txt);
+  };
+  note(card6, `6-line scorecard: 30 boxes, ${card6.rho.toFixed(2)}`, 26, 44);
+  note(bb, `black box: ${bb.size.toLocaleString("en-US")} checks`, -14, 34, "end");
+  const t3 = pts.find(p => p.fam === "tree" && p.k === 3); note(t3, `depth-3 tree: 7 checks, ${t3.rho.toFixed(2)}`, -10, 40, "end");
+  const lg = svg.append("g").attr("transform", `translate(${m.l + 16},${m.t + 10})`);
+  lg.append("path").attr("d", d3.symbol(d3.symbolCircle, 70)()).attr("fill", "var(--panel)").attr("stroke", "var(--sur)").attr("stroke-width", 2); lg.append("text").attr("x", 12).attr("y", 4).text("scorecards (1–15 lines)");
+  lg.append("path").attr("transform", "translate(180,0)").attr("d", d3.symbol(d3.symbolTriangle, 70)()).attr("fill", "var(--panel)").attr("stroke", "var(--sur)").attr("stroke-width", 2); lg.append("text").attr("x", 192).attr("y", 4).text("trees (depth 1–8)");
+  lg.append("line").attr("x1", 330).attr("x2", 352).attr("stroke", "var(--faint)").attr("stroke-dasharray", "4 4").attr("stroke-width", 1.5); lg.append("text").attr("x", 358).attr("y", 4).text("best model at each size");
+}
+
+/* ---------------- 08b gender ---------------- */
+function genderSection(D) {
+  const G = D.gender && D.gender.groups; if (!G) { $("#gender-panel").hidden = true; return; }
+  const W = 560, H = 260, m = { l: 70, r: 16, t: 16, b: 40 }, svg = d3.select("#g-chart");
+  const rows = [["F", "Women"], ["M", "Men"]];
+  const all = G.F.shap.concat(G.M.shap), x = d3.scaleLinear().domain(d3.extent(all)).nice().range([m.l, W - m.r]);
+  const y = d3.scaleBand().domain(["F", "M"]).range([m.t, H - m.b]).padding(0.25);
+  svg.append("g").attr("class", "grid").selectAll("line").data(x.ticks(6)).join("line").attr("x1", x).attr("x2", x).attr("y1", m.t).attr("y2", H - m.b);
+  svg.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", m.t).attr("y2", H - m.b).attr("stroke", "var(--muted)");
+  svg.append("g").attr("class", "ax").attr("transform", `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6).tickSizeOuter(0));
+  svg.append("text").attr("x", (m.l + W - m.r) / 2).attr("y", H - 6).attr("text-anchor", "middle").text("Gender's push on the black box's log-odds of default (SHAP)");
+  const rnd = d3.randomLcg(7);
+  rows.forEach(([g, name]) => {
+    const band = y(g), bw = y.bandwidth();
+    svg.append("text").attr("x", m.l - 10).attr("y", band + bw / 2 + 4).attr("text-anchor", "end").style("fill", "var(--ink)").style("font-weight", 600).text(name);
+    svg.append("g").selectAll("circle").data(G[g].shap).join("circle").attr("cx", v => x(v)).attr("cy", () => band + bw * (0.15 + 0.7 * rnd())).attr("r", 2.2)
+      .attr("fill", g === "M" ? "var(--bad)" : "var(--bb)").attr("fill-opacity", 0.35);
+    const mu = G[g].mean_shap;
+    svg.append("line").attr("x1", x(mu)).attr("x2", x(mu)).attr("y1", band).attr("y2", band + bw).attr("stroke", "var(--ink)").attr("stroke-width", 3);
+    svg.append("text").attr("x", x(mu) + 6).attr("y", band + 12).style("fill", "var(--ink)").style("font-family", "var(--f-mono)").style("font-size", "11.5px").text(`mean ${mu > 0 ? "+" : ""}${mu.toFixed(2)}`);
+  });
+  const r = (k, f) => `<td>${f(G.F[k])}</td><td>${f(G.M[k])}</td>`;
+  $("#g-table").innerHTML = `<table class="mtable gtable"><thead><tr><td></td><td>Women</td><td>Men</td></tr></thead><tbody>
+    <tr><td>Share of applicants</td>${r("share", v => pct(v))}</tr>
+    <tr><td>Really defaulted</td>${r("default_rate", v => pct(v, 1))}</tr>
+    <tr><td>Black box: average predicted risk</td>${r("bb_mean_prob", v => pct(v, 1))}</tr>
+    <tr><td>Black box declines (10% policy)</td>${r("bb_decline_rate", v => pct(v, 1))}</tr>
+    <tr><td>Scorecard declines (10% policy)</td>${r("card_decline_rate", v => pct(v, 1))}</tr>
+  </tbody></table>
+  <p class="note" style="margin-top:12px">Men in this data default more often (${pct(G.M.default_rate, 1)} vs ${pct(G.F.default_rate, 1)}), and the black box uses gender directly to reflect that. The scorecard never sees gender, yet it still declines ${pct(G.M.card_decline_rate, 1)} of men against ${pct(G.F.card_decline_rate, 1)} of women: features such as employment history carry part of the same signal. Dropping a sensitive feature does not remove its effect.</p>`;
+  $("#g-title").textContent = `What the scorecard hides: gender adds ${G.M.mean_shap > 0 ? "+" : ""}${G.M.mean_shap.toFixed(2)} log-odds for men and ${G.F.mean_shap.toFixed(2)} for women in the black box`;
+}
+
+/* ---------------- hover definitions ---------------- */
+function terms() {
+  const DEF = {
+    "AUC": "Area under the ROC curve: the chance a random defaulter is ranked riskier than a random repayer. 0.5 = guessing, 1 = perfect.",
+    "log-odds": "log(p / (1 − p)). The scale the black box adds its trees on; +0.69 doubles the odds of default.",
+    "SHAP": "SHapley Additive exPlanations: splits one prediction into a contribution per feature that adds up exactly to the prediction. Exact for tree models.",
+    "LIME": "Local Interpretable Model-agnostic Explanations: perturbs one applicant many times and fits a small linear model to the black box's answers.",
+    "Fidelity": "How closely the surrogate reproduces the black box's predictions (here R² on log-odds, or rank correlation), as opposed to accuracy on real outcomes.",
+    "fidelity": "How closely the surrogate reproduces the black box's predictions, as opposed to accuracy on real outcomes.",
+    "rank correlation": "Spearman correlation: 1 means the two models put every applicant in the same order of risk.",
+    "partial dependence": "The model's average prediction when one or two inputs are set to a value for every applicant and everything else is left as it was.",
+    "surrogate": "A simple model trained to copy another model's predictions, so its rules describe that model.",
+  };
+  const keys = Object.keys(DEF).sort((a, b) => b.length - a.length);
+  const re = new RegExp(`\\b(${keys.map(k => k.replace(/[-]/g, "\\-")).join("|")})\\b`);
+  document.querySelectorAll(".sec-head p, .hero .lead").forEach(p => {
+    const used = new Set(), walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      let text = node.nodeValue, m, frag = null;
+      while ((m = re.exec(text)) && !used.has(m[1].toLowerCase())) {
+        used.add(m[1].toLowerCase()); frag = frag || document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(text.slice(0, m.index)));
+        const span = document.createElement("span"); span.className = "term"; span.tabIndex = 0; span.textContent = m[1]; span.dataset.def = DEF[m[1]];
+        frag.appendChild(span); text = text.slice(m.index + m[1].length);
+      }
+      if (frag) { frag.appendChild(document.createTextNode(text)); node.replaceWith(frag); }
+    });
+  });
+  document.querySelectorAll(".term").forEach(t => {
+    const show = e => { const r = t.getBoundingClientRect(); showTip({ clientX: e.clientX ?? r.left, clientY: e.clientY ?? r.bottom }, `<b>${t.textContent}</b><br>${t.dataset.def}`); };
+    t.addEventListener("mousemove", show); t.addEventListener("mouseleave", hideTip);
+    t.addEventListener("focus", () => { const r = t.getBoundingClientRect(); showTip({ clientX: r.left, clientY: r.bottom }, `<b>${t.textContent}</b><br>${t.dataset.def}`); });
+    t.addEventListener("blur", hideTip);
+  });
+}
+
+/* ---------------- presenter mode ---------------- */
+function presenter() {
+  const stops = [document.querySelector(".hero"), ...document.querySelectorAll("section.sec")];
+  let on = false, idx = 0;
+  const hud = $("#present-hud"), btn = $("#present-btn");
+  function go(i) {
+    idx = Math.max(0, Math.min(stops.length - 1, i));
+    stops[idx].scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    $("#present-pos").textContent = `${idx + 1} / ${stops.length}`;
+    if (stops[idx].id === "landscape" && window.scene3d) { window.scene3d.setMode("overlay"); window.scene3d.setCam("three"); }
+  }
+  function toggle(state) {
+    on = state ?? !on; hud.hidden = !on; btn.textContent = on ? "Exit" : "Present"; btn.setAttribute("aria-pressed", on);
+    if (on) {
+      const y = scrollY + 80; idx = Math.max(0, stops.findLastIndex(s => s.offsetTop <= y)); go(idx);
+      document.documentElement.requestFullscreen?.().catch(() => {});
+    } else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
+  btn.addEventListener("click", () => toggle());
+  document.addEventListener("keydown", e => {
+    if (!on || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)) return;
+    if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(idx + 1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp"].includes(e.key)) { e.preventDefault(); go(idx - 1); }
+    else if (e.key === "Escape") toggle(false);
+  });
+}
+</script>
