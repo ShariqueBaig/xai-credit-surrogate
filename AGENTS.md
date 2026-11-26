@@ -111,6 +111,12 @@ XAI Assignment/
       commit and push; Pages rebuilds in ~30 s. Also republish artifact.html to the claude.ai artifact if wanted.
       `outputs/blackbox_preds.parquet` is git-ignored on purpose (all Kaggle labels; competition rules forbid
       redistribution).
+- [x] **Phone layout** (2026-11-26): below 640px every chart draws its own narrower layout (`ph()` /
+      `layoutHooks` in site/artifact.html redraw on crossing the breakpoint); the tree draws left-to-right, the flow
+      diagram stacks vertically, tooltips work by tap (auto-hide 3.5 s), the 3D view scrolls with one finger and
+      rotates with two, presenter mode shows Back/Next buttons. Desktop rendering is unchanged by design (the
+      student is happy with it). Known desktop-only label overlaps left as they were: flow-diagram edge labels
+      "join + aggregate" / "learn to copy", dependence-chart rotated y title vs the -0.5 tick.
 - [ ] Optional next: repeated seeds for confidence intervals; "fairness" variant without CODE_GENDER;
       then the neural-net version (PTB-XL ECG) if the student wants it.
 
