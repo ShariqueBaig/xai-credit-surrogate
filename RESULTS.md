@@ -6,7 +6,7 @@ Sources: `outputs/blackbox_metrics.json`, `outputs/surrogate_curve.csv`, `output
 
 > Part I below is the global-surrogate study shown on the project site. Part II (after
 > "assignment deliverables") holds the Project 2 material: model comparison with tuning, the
-> deployed LIME/SHAP app, and the 50-observation explanation evaluation. Report: `REPORT.md`.
+> deployed LIME/SHAP app, and the 30-observation explanation evaluation. Report: `REPORT.md`.
 
 ## 1. The black box
 LightGBM on **369 features** built from 7 tables (application, credit bureau, bureau monthly balances,
