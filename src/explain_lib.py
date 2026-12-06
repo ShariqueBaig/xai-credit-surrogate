@@ -175,9 +175,11 @@ def lime_explain(explainer, numeric_row, boosters, meta, num_features=6, num_sam
     exp = explainer.explain_instance(numeric_row.values[0], predict_fn,
                                      num_features=num_features, num_samples=num_samples)
     pairs = exp.local_exp[1]          # label 1 = non-negated weights in regression mode
+    rules = {cols[i]: cond for (i, _), (cond, _) in zip(pairs, exp.as_list(label=1))}
     named = sorted(((cols[i], float(w)) for i, w in pairs), key=lambda t: -abs(t[1]))
     return {
         "weights": named,
+        "rules": rules,
         "fidelity_r2": float(exp.score),
         "local_pred": float(np.ravel(exp.local_pred)[0]),
         "intercept": float(exp.intercept[1]),
@@ -229,6 +231,7 @@ def explain_observation(frame, boosters, explainer, meta, seed=42, num_samples=3
         "shap_abs_error": abs(recon - raw),
         "shap_top": [(f, float(contribs[f])) for f in top_k(contribs, 6)],
         "lime_top": lime["weights"][:6],
+        "lime_rules": lime["rules"],
         "lime_fidelity_r2": lime["fidelity_r2"],
         "lime_local_pred": lime["local_pred"],
         "lime_bb": lime_bb,
