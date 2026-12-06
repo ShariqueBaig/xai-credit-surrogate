@@ -1,4 +1,4 @@
-"""Evaluate the explanation pipeline on 50 random holdout observations.
+"""Evaluate the explanation pipeline on 30 random holdout observations.
 
 For each applicant, on the black box's log-odds scale:
   LIME  : local weighted fidelity R^2, the local surrogate's prediction,
@@ -29,7 +29,7 @@ from explain_lib import (explain_observation, fmt_value, load_background, load_b
                          load_holdout_applicants, load_meta, make_lime, pretty)
 
 SEED = 42
-N_EVAL = 50
+N_EVAL = 30
 NUM_SAMPLES = 3000
 NUM_FEATURES = 6
 SEEDS = [0, 1, 2, 3, 4]

@@ -121,7 +121,7 @@ Missing values filled with dev-set medians for LIME only.
 
 The sections above document the global-surrogate study shown on the project site. Sections 6-8
 below are the graded Project 2 deliverables: model comparison with tuning, the LIME/SHAP
-application, and the 50-observation evaluation of the explanation pipeline. The full narrative is
+application, and the 30-observation evaluation of the explanation pipeline. The full narrative is
 in `REPORT.md`.
 
 ## 6. Model comparison and hyperparameter experiments
@@ -147,7 +147,7 @@ interpretability. Random Forest never beats logistic regression here (its `sqrt`
 is too weak for 369 correlated inputs). XGBoost is within 0.0021 AUC at 6x less training time, so
 the choice of LightGBM rests on the last 0.002 AUC plus native NaN handling and exact TreeSHAP.
 
-## 7. Explanation pipeline on 50 random holdout observations
+## 7. Explanation pipeline on 30 random holdout observations
 
 Scale: the black box's **log-odds** for both methods. LIME is run in `mode="regression"` with
 3,000 samples, 6 displayed features, seed 42; SHAP is exact TreeSHAP averaged over the 5 folds.
@@ -155,15 +155,14 @@ Per-row results `outputs/explain_eval.csv`; statistics `outputs/explain_eval_sum
 
 | Metric | Mean | Median | Min | Max |
 |---|---|---|---|---|
-| LIME local weighted fidelity R² | 0.170 | 0.143 | 0.090 | 0.303 |
+| LIME local weighted fidelity R² | 0.173 | 0.159 | 0.093 | 0.304 |
 | SHAP absolute reconstruction error | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
-| Top-3 overlap (of 3) | 1.16 | 1.0 | 0.0 | 3.0 |
-| Directional agreement (shared) | 0.99 | 1.00 | 0.50 | 1.00 |
+| Top-3 overlap (of 3) | 1.20 | 1.0 | 0.0 | 3.0 |
+| Directional agreement (shared) | 1.00 | 1.00 | 1.00 | 1.00 |
 
-- Full top-3 agreement in 2/50 cases; at least 2/3 in 30% (15/50); directional agreement was 100%
-  in 40 of 41 cases with at least one shared feature and 50% in 1 case (the other 9 shared nothing,
-  so it is undefined).
-- Mean |LIME local prediction - black box| = 0.65 log-odds; mean shift caused by LIME's
+- Full top-3 agreement in 1/30 cases; at least 2/3 in 30% (9/30); directional agreement was 100%
+  in all 26 cases with at least one shared feature (the other 4 shared nothing, so it is undefined).
+- Mean |LIME local prediction - black box| = 0.72 log-odds; mean shift caused by LIME's
   median-imputed row = 0.29 log-odds.
 - LIME's fidelity is genuinely low, not a wrapper bug: explaining a known linear function with the
   same explainer gives R² = 1.00 and the correct top-3.
@@ -172,14 +171,14 @@ Fig 8: `outputs/figures/fig8_explanation_eval.png`.
 
 ### 7a. Cases and seed stability
 
-`outputs/case_analysis.md` contains the three required cases: applicant 141775 (LIME R² 0.274,
-top-3 3/3, all directions agree), applicant 146375 (lowest fidelity, R² 0.090, 1/3 overlap), and
-applicant 389502 (0/3 overlap, LIME names `OWN_CAR_AGE`/`CODE_GENDER`/`INST_LAST1Y_DAYS_LATE_MEAN`
+`outputs/case_analysis.md` contains the three required cases: applicant 322158 (LIME R² 0.262,
+top-3 3/3, all directions agree), applicant 389595 (lowest fidelity, R² 0.093, 0/3 overlap), and
+applicant 269583 (0/3 overlap, LIME names `OWN_CAR_AGE`/`AMT_ANNUITY`/`CODE_GENDER`
 while SHAP names `EXT_SOURCE_MEAN`/`EXT_SOURCE_PROD`/`EXT_SOURCE_1`).
 
-Five-seed check on applicant 389502 (`outputs/seed_stability.json`): fidelity 0.098-0.113, top-3
-overlap with seed 0 of 1.00/0.33/0.67/0.67/0.67, mean pairwise Jaccard **0.52**. `CODE_GENDER`
-persists across all five seeds; the other two slots rotate. Fig 9: `outputs/figures/fig9_seed_stability.png`.
+Five-seed check on applicant 269583 (`outputs/seed_stability.json`): fidelity 0.102-0.125, top-3
+overlap with seed 0 of 1.00/0.67/1.00/0.67/0.67, mean pairwise Jaccard **0.54**. `CODE_GENDER`
+persists across all five seeds and `AMT_ANNUITY` in four of five; the remaining slots rotate. Fig 9: `outputs/figures/fig9_seed_stability.png`.
 
 ## 8. Application and MLOps
 

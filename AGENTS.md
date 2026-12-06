@@ -36,7 +36,7 @@
 ```
 XAI Assignment/
   AGENTS.md            <- this file (CLAUDE.md just imports it)
-  REPORT.md            <- full Project 2 report (model comparison, app, 50-case evaluation)
+  REPORT.md            <- full Project 2 report (model comparison, app, 30-case evaluation)
   requirements.txt     <- pinned dependencies (Python 3.12)
   streamlit_app.py     <- the deployed app (inference only; loads saved artifacts)
   src/
@@ -49,7 +49,7 @@ XAI Assignment/
     06_web_extras.py   trade-off, calibration, gender data for the site
     07_eda.py          EDA summary + fig6_eda.png
     08_baselines.py    tuning log + logistic/RF/XGB/LightGBM comparison, fig7 (use --skip-tuning to reuse the log)
-    09_eval.py         50-observation LIME/SHAP evaluation, 3 cases, 5-seed stability (fig8, fig9)
+    09_eval.py         30-observation LIME/SHAP evaluation, 3 cases, 5-seed stability (fig8, fig9)
     10_app_data.py     app artifacts: lime_background.parquet, app_holdout.parquet, app_meta.json
     explain_lib.py     shared inference/explanation layer (used by 09_eval.py and streamlit_app.py)
   outputs/             small results (figures, csv, models, evaluation records, logs)
@@ -134,7 +134,7 @@ XAI Assignment/
       four-model comparison (`08_baselines.py`, fig7): logistic 0.7743, RF 0.7668, XGB 0.7927,
       LightGBM 0.7948 holdout AUC; app artifacts (`10_app_data.py`); shared `explain_lib.py`;
       `streamlit_app.py` (LIME and SHAP both on log-odds, LIME fidelity, SHAP baseline/reconstruction/
-      error, top-3 and directional agreement, plain language, limitations); 50-case evaluation
+      error, top-3 and directional agreement, plain language, limitations); 30-case evaluation
       (`09_eval.py`, fig8/fig9) + `case_analysis.md`. `REPORT.md` + README + requirements written.
       App run headlessly with Streamlit AppTest: both input paths, no exceptions.
 - [x] **Deploy the app to Streamlit Community Cloud** (2026-12-06):
@@ -149,9 +149,9 @@ XAI Assignment/
 - Top-10 features hold only 29% of total |SHAP|; 6 card features ~18% -> long tail limits fidelity.
 - Model comparison (2026-11-29): logistic 0.7743 / RF 0.7668 / XGBoost 0.7927 / LightGBM 0.7948.
   Black box buys +0.0205 AUC and +3.5 pp recall at the 10% policy; RF never beats logistic.
-- 50-case explanation evaluation (log-odds): LIME fidelity R² 0.170 mean (0.090-0.303), SHAP
-  reconstruction error exactly 0; top-3 overlap 1.16/3 (full 3/3 in 2 cases); directional agreement
-  98.8% across shared cases (100% in 40/41). LIME 5-seed mean pairwise Jaccard 0.52.
+- 30-case explanation evaluation (log-odds): LIME fidelity R² 0.173 mean (0.093-0.304), SHAP
+  reconstruction error exactly 0; top-3 overlap 1.20/3 (full 3/3 in 1 case); directional agreement
+  100% across all 26 shared cases. LIME 5-seed mean pairwise Jaccard 0.54.
 
 ## 7. Run log
 | ID | Date | What | Result |

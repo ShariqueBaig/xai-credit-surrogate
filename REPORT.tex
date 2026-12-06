@@ -119,7 +119,7 @@
   left=10pt, right=10pt, top=8pt, bottom=8pt
 ]
 \textbf{\color{InkDark} Abstract.}
-We predict consumer loan default on the Home Credit Default Risk dataset (307,507 applicants, 369 engineered features from seven linked tables) and deploy an application that explains every individual prediction. Three black-box families (LightGBM, XGBoost, Random Forest) are compared with a full logistic-regression baseline after a systematic hyperparameter search. The deployed LightGBM reaches \textbf{AUC 0.7948} on a 61,502-applicant holdout, against \textbf{0.7743} for the logistic baseline. The application loads the saved models (never retraining) and shows, for one applicant, the predicted probability plus local explanations from \textbf{LIME and SHAP on the same scale (the model's log-odds)} with all required diagnostics: LIME local weighted fidelity $R^2$, the black-box and local-surrogate predictions, the SHAP baseline and reconstructed output plus its absolute error, top-3 feature agreement, and directional agreement. Evaluation over 50 random holdout observations shows SHAP reconstruction is exact (error $0.0000$) while LIME's local linear approximation is weak on this model (mean weighted $R^2 = 0.170$, mean top-3 overlap $1.16/3$, mean pairwise seed Jaccard $0.52$)---a finding we trace to 369 correlated features and a highly non-linear model, and one that changes how the two methods should be used in a regulated credit process.
+We predict consumer loan default on the Home Credit Default Risk dataset (307,507 applicants, 369 engineered features from seven linked tables) and deploy an application that explains every individual prediction. Three black-box families (LightGBM, XGBoost, Random Forest) are compared with a full logistic-regression baseline after a systematic hyperparameter search. The deployed LightGBM reaches \textbf{AUC 0.7948} on a 61,502-applicant holdout, against \textbf{0.7743} for the logistic baseline. The application loads the saved models (never retraining) and shows, for one applicant, the predicted probability plus local explanations from \textbf{LIME and SHAP on the same scale (the model's log-odds)} with all required diagnostics: LIME local weighted fidelity $R^2$, the black-box and local-surrogate predictions, the SHAP baseline and reconstructed output plus its absolute error, top-3 feature agreement, and directional agreement. Evaluation over 30 random holdout observations shows SHAP reconstruction is exact (error $0.0000$) while LIME's local linear approximation is weak on this model (mean weighted $R^2 = 0.173$, mean top-3 overlap $1.20/3$, mean pairwise seed Jaccard $0.54$)---a finding we trace to 369 correlated features and a highly non-linear model, and one that changes how the two methods should be used in a regulated credit process.
 \end{tcolorbox}
 
 \vspace{2pt}
@@ -127,8 +127,8 @@ We predict consumer loan default on the Home Credit Default Risk dataset (307,50
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\linewidth}{@{}*{4}{>{\centering\arraybackslash}X}@{}}
   \toprule
-  \textbf{\large\color{InkDark} 0.7948} & \textbf{\large\color{InkDark} +0.0205} & \textbf{\large\color{InkDark} 0.0000} & \textbf{\large\color{InkDark} 0.170} \\
-  \footnotesize Holdout ROC AUC (LightGBM) & \footnotesize AUC Gain vs.\ Logistic & \footnotesize SHAP Abs.\ Error (50 cases) & \footnotesize Mean LIME $R^2$ (50 cases) \\
+  \textbf{\large\color{InkDark} 0.7948} & \textbf{\large\color{InkDark} +0.0205} & \textbf{\large\color{InkDark} 0.0000} & \textbf{\large\color{InkDark} 0.173} \\
+  \footnotesize Holdout ROC AUC (LightGBM) & \footnotesize AUC Gain vs.\ Logistic & \footnotesize SHAP Abs.\ Error (30 cases) & \footnotesize Mean LIME $R^2$ (30 cases) \\
   \bottomrule
 \end{tabularx}
 \end{center}
@@ -307,7 +307,7 @@ The five saved boosters (\texttt{outputs/models/lgb\_fold0..4.txt}) are loaded f
 \begin{equation}
   \hat{y}_{\text{SHAP}}(x) = \bar{\phi}_0 + \sum_{j=1}^{369} \bar{\phi}_j(x) = \frac{1}{5}\sum_{k=1}^{5} f_k(x) = F(x), \qquad P(\text{default} \mid x) = \sigma(F(x)) = \frac{1}{1 + e^{-F(x)}}.
 \end{equation}
-Across all 50 evaluation cases, the absolute reconstruction error $|\hat{y}_{\text{SHAP}}(x) - F(x)|$ is $0.0000$.
+Across all 30 evaluation cases, the absolute reconstruction error $|\hat{y}_{\text{SHAP}}(x) - F(x)|$ is $0.0000$.
 
 \subsection{LIME --- Local Linear Surrogate in Regression Mode, Same Scale}
 \label{sec:lime}
@@ -319,7 +319,7 @@ Across all 50 evaluation cases, the absolute reconstruction error $|\hat{y}_{\te
 \end{itemize}
 From LIME we extract \texttt{explanation.score} (local weighted $R^2$ of the ridge fit), \texttt{explanation.local\_pred} (surrogate prediction at the explained row), and \texttt{local\_exp} (log-odds weights).
 
-\textbf{Missing values.} \texttt{lime\_tabular} cannot accept \texttt{NaN} on the explained row, yet every applicant has missing features (mean 26.9\%). For LIME only, missing entries are filled with saved dev medians (categories with dev modes); the black-box output at that imputed row is reported alongside LIME's diagnostics, and the resulting imputation shift is measured explicitly (mean 0.29 log-odds across the 50 cases, median 0.21). SHAP and the headline prediction always use the raw un-imputed applicant.
+\textbf{Missing values.} \texttt{lime\_tabular} cannot accept \texttt{NaN} on the explained row, yet every applicant has missing features (mean 26.9\%). For LIME only, missing entries are filled with saved dev medians (categories with dev modes); the black-box output at that imputed row is reported alongside LIME's diagnostics, and the resulting imputation shift is measured explicitly (mean 0.29 log-odds across the 30 cases, median 0.22). SHAP and the headline prediction always use the raw un-imputed applicant.
 
 \subsection{Agreement Metrics}
 Ranking features by absolute attributed magnitude $|w_j|$ to form the top-3 sets $S_{\text{LIME}}$ and $S_{\text{SHAP}}$:
@@ -330,14 +330,14 @@ Ranking features by absolute attributed magnitude $|w_j|$ to form the top-3 sets
 Directional agreement is undefined (reported as \texttt{n/a}, never 100\%) when $S_{\text{LIME}} \cap S_{\text{SHAP}} = \emptyset$.
 
 % ================================================================== SECTION 6
-\section{Evaluation of the Explanation Pipeline (50 Holdout Observations)}
+\section{Evaluation of the Explanation Pipeline (30 Holdout Observations)}
 \label{sec:eval}
 
-Fifty holdout applicants were sampled with \texttt{numpy.random.default\_rng(7)} (exceeding the 30-observation minimum in \S3 of the brief and matching the 50-observation summary in \S5), using LIME seed 42, 3,000 samples, and 6 features. Full records live in \texttt{outputs/explain\_eval.csv} and \texttt{outputs/explain\_eval\_summary.json}.
+Thirty holdout applicants were sampled with \texttt{numpy.random.default\_rng(7)} (matching Section~3 of the brief), using LIME seed 42, 3,000 samples, and 6 features. Full records live in \texttt{outputs/explain\_eval.csv} and \texttt{outputs/explain\_eval\_summary.json}.
 
 \begin{table}[H]
 \centering
-\caption{Summary statistics across 50 randomly selected holdout applicants (log-odds scale).}
+\caption{Summary statistics across 30 randomly selected holdout applicants (log-odds scale).}
 \label{tab:eval}
 \small
 \begin{tabularx}{\linewidth}{@{}Y r r r r@{}}
@@ -345,25 +345,25 @@ Fifty holdout applicants were sampled with \texttt{numpy.random.default\_rng(7)}
   \rowcolor{SurfaceLight}
   \textbf{Metric} & \textbf{Mean} & \textbf{Median} & \textbf{Min} & \textbf{Max} \\
   \midrule
-  LIME local weighted fidelity $R^2$ & \textbf{0.170} & 0.143 & 0.090 & 0.303 \\
+  LIME local weighted fidelity $R^2$ & \textbf{0.173} & 0.159 & 0.093 & 0.304 \\
   SHAP absolute reconstruction error & \textbf{0.0000} & 0.0000 & 0.0000 & 0.0000 \\
-  Top-3 feature overlap (of 3) & \textbf{1.16} & 1.0 & 0.0 & 3.0 \\
-  Top-3 agreement (share) & 0.39 & 0.33 & 0.00 & 1.00 \\
-  Directional agreement on shared features & \textbf{0.99} & 1.00 & 0.50 & 1.00 \\
+  Top-3 feature overlap (of 3) & \textbf{1.20} & 1.0 & 0.0 & 3.0 \\
+  Top-3 agreement (share) & 0.40 & 0.33 & 0.00 & 1.00 \\
+  Directional agreement on shared features & \textbf{1.00} & 1.00 & 1.00 & 1.00 \\
   \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{itemize}[leftmargin=16pt, itemsep=2pt]
-  \item Full top-3 agreement occurred in \textbf{2 of 50 cases} (4.0\%); at least 2 of 3 shared in \textbf{30\%} of cases (15/50).
-  \item Directional agreement was \textbf{100\% in 40 of the 41 cases} with at least one shared feature (and 50\% in the remaining 1 case); the other 9 cases shared no top-3 feature.
-  \item Mean $|\text{LIME local prediction} - \text{black box at LIME's row}| = 0.65$ log-odds; mean imputation shift from LIME's median-filled row $= 0.29$ log-odds.
+  \item Full top-3 agreement occurred in \textbf{1 of 30 cases} (3.3\%); at least 2 of 3 shared in \textbf{30\%} of cases (9/30).
+  \item Directional agreement was \textbf{100\% in all 26 cases} that had at least one shared feature; the remaining 4 cases shared no top-3 feature.
+  \item Mean $|\text{LIME local prediction} - \text{black box at LIME's row}| = 0.72$ log-odds; mean imputation shift from LIME's median-filled row $= 0.29$ log-odds.
 \end{itemize}
 
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.94\linewidth]{outputs/figures/fig8_explanation_eval.png}
-  \caption{Distribution of LIME local weighted fidelity $R^2$ and top-3 feature overlap across 50 random holdout applicants.}
+  \caption{Distribution of LIME local weighted fidelity $R^2$ and top-3 feature overlap across 30 random holdout applicants.}
   \label{fig:eval}
 \end{figure}
 
@@ -378,14 +378,14 @@ Fifty holdout applicants were sampled with \texttt{numpy.random.default\_rng(7)}
   \item \textbf{Discretised continuous bins:} LIME explains quantile-bin indicators rather than continuous slopes, coarsening attributions relative to TreeSHAP.
 \end{enumerate}
 
-\textbf{Where both methods agree, they agree on direction.} Across the 41 cases with $\ge 1$ shared top-3 feature, 40 (97.6\%) had 100\% directional agreement (mean 0.99). Disagreement is primarily about \emph{which} correlated proxy receives credit, not whether risk rises or falls.
+\textbf{Where both methods agree, they agree on direction.} Across all 26 cases with $\ge 1$ shared top-3 feature, 100\% agreed on sign (mean 1.00). Disagreement is primarily about \emph{which} correlated proxy receives credit, not whether risk rises or falls.
 
 \subsection{Representative Case Analysis}
 Table~\ref{tab:cases} summarises the three representative cases from \texttt{outputs/case\_analysis.md}.
 
 \begin{table}[H]
 \centering
-\caption{Three representative holdout cases from the 50-applicant evaluation.}
+\caption{Three representative holdout cases from the 30-applicant evaluation.}
 \label{tab:cases}
 \footnotesize
 \begin{tabularx}{\linewidth}{@{}l l r r r r X@{}}
@@ -393,25 +393,25 @@ Table~\ref{tab:cases} summarises the three representative cases from \texttt{out
   \rowcolor{SurfaceLight}
   \textbf{Case} & \textbf{ID} & \textbf{$p$ (\%)} & \textbf{LIME $R^2$} & \textbf{Overlap} & \textbf{Dir.} & \textbf{LIME Top-3 vs.\ SHAP Top-3} \\
   \midrule
-  1. High fidelity \& agreement & 141775 & 7.3\% & 0.274 & 3/3 & 100\% & Both: \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_3}, \feat{EXT\_SOURCE\_MIN} \\
-  2. Lowest fidelity & 146375 & 6.2\% & 0.090 & 1/3 & 100\% & LIME: \feat{DOCUMENTS\_PROVIDED}, \feat{OWN\_CAR\_AGE}, \feat{CODE\_GENDER}; SHAP: \texttt{\scriptsize BUREAU\_AMT\_CREDIT\_\allowbreak MAX\_OVERDUE\_SUM}, \feat{OWN\_CAR\_AGE}, \texttt{\scriptsize BUREAU\_AMT\_CREDIT\_\allowbreak MAX\_OVERDUE\_MEAN} \\
-  3. Substantial disagreement & 389502 & 1.3\% & 0.101 & 0/3 & n/a & LIME: \feat{OWN\_CAR\_AGE}, \feat{CODE\_GENDER}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}; SHAP: \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_1} \\
+  1. High fidelity \& agreement & 322158 & 14.6\% & 0.262 & 3/3 & 100\% & LIME: \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_MIN}, \feat{CREDIT\_TO\_GOODS}; SHAP: \feat{EXT\_SOURCE\_MIN}, \feat{EXT\_SOURCE\_MEAN}, \feat{CREDIT\_TO\_GOODS} \\
+  2. Lowest fidelity & 389595 & 3.7\% & 0.093 & 0/3 & n/a & LIME: \feat{DOCUMENTS\_PROVIDED}, \feat{OWN\_CAR\_AGE}, \feat{CODE\_GENDER}; SHAP: \feat{NAME\_FAMILY\_STATUS}, \feat{CREDIT\_TO\_GOODS}, \feat{CC\_UTILISATION\_MAX} \\
+  3. Substantial disagreement & 269583 & 2.4\% & 0.109 & 0/3 & n/a & LIME: \feat{OWN\_CAR\_AGE}, \feat{AMT\_ANNUITY}, \feat{CODE\_GENDER}; SHAP: \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_1} \\
   \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{itemize}[leftmargin=16pt, itemsep=3pt]
-  \item \textbf{Case 1 --- High LIME fidelity with strong agreement (Applicant 141775):} Raw score $-2.546$ ($p = 7.3\%$), LIME $R^2 = 0.274$, top-3 overlap $3/3$, directional agreement $100\%$. Both methods rank \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_3}, and \feat{EXT\_SOURCE\_MIN} highest with identical signs. LIME's local prediction ($-2.528$) is $0.55$ log-odds from the black box at its imputed row ($-3.076$). Even in the strongest full-agreement case, $R^2$ peaks near the 0.30 ceiling.
-  \item \textbf{Case 2 --- Lowest LIME fidelity (Applicant 146375):} Raw score $-2.709$ ($p = 6.2\%$), LIME $R^2 = 0.090$, overlap $1/3$ (\feat{OWN\_CAR\_AGE}, same sign). LIME's local prediction ($-3.155$) is $0.24$ log-odds from the black box at its imputed row ($-2.910$). Because the local surrogate poorly represents the model surface here, LIME should not be presented as the applicant's adverse-action reasons; a deployed system should rely on SHAP.
-  \item \textbf{Case 3 --- Substantial disagreement (Applicant 389502):} Raw score $-4.343$ ($p = 1.3\%$), LIME $R^2 = 0.101$, overlap $0/3$ (directional agreement \texttt{n/a}). SHAP reconstruction is exact (error $0.0000$) and attributes the low risk to the three correlated external-score features, whereas LIME's weak neighbourhood fit (local prediction error $0.98$ log-odds) shifts weight onto unrelated proxies. Under multicollinearity, SHAP (``how much does this feature contribute given the others'') and LIME (``what sparse linear fit approximates this perturbed neighbourhood'') diverge.
+  \item \textbf{Case 1 --- High LIME fidelity with strong agreement (Applicant 322158):} Raw score $-1.768$ ($p = 14.6\%$), LIME $R^2 = 0.262$, top-3 overlap $3/3$, directional agreement $100\%$. Both methods name \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_MIN}, and \feat{CREDIT\_TO\_GOODS} with identical signs. LIME's local prediction ($-2.379$) is $0.14$ log-odds from the black box at its imputed row ($-2.522$). Even in the strongest full-agreement case, $R^2$ peaks near the 0.30 ceiling.
+  \item \textbf{Case 2 --- Lowest LIME fidelity (Applicant 389595):} Raw score $-3.248$ ($p = 3.7\%$), LIME $R^2 = 0.093$, overlap $0/3$ (directional agreement \texttt{n/a}). LIME's local prediction ($-3.133$) is $0.42$ log-odds from the black box at its imputed row ($-3.550$). Because the local surrogate poorly represents the model surface here, LIME should not be presented as the applicant's adverse-action reasons; a deployed system should rely on SHAP.
+  \item \textbf{Case 3 --- Substantial disagreement (Applicant 269583):} Raw score $-3.719$ ($p = 2.4\%$), LIME $R^2 = 0.109$, overlap $0/3$ (directional agreement \texttt{n/a}). SHAP reconstruction is exact (error $0.0000$) and attributes the low risk to the three correlated external-score features, whereas LIME's weak neighbourhood fit (local prediction error $0.86$ log-odds) shifts weight onto unrelated proxies (\feat{OWN\_CAR\_AGE}, \feat{AMT\_ANNUITY}, \feat{CODE\_GENDER}). Under multicollinearity, SHAP (``how much does this feature contribute given the others'') and LIME (``what sparse linear fit approximates this perturbed neighbourhood'') diverge.
 \end{itemize}
 
-\subsection{Seed Stability Check (Five Seeds, Applicant 389502)}
-Re-running LIME on applicant 389502 across seeds $\{0, 1, 2, 3, 4\}$ (3,000 samples each; Table~\ref{tab:seeds}, Figure~\ref{fig:seeds}) yields a narrow fidelity band ($R^2 \in [0.098, 0.113]$) while the top-3 feature list rotates across runs (top-3 overlap with seed 0: $1.00, 0.33, 0.67, 0.67, 0.67$; mean pairwise Jaccard \textbf{0.52}). \feat{CODE\_GENDER} persists across all five seeds, while the remaining two slots rotate among \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_MEAN}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, and \feat{CC\_CNT\_DRAWINGS\_ATM\_CURRENT\_MEAN}.
+\subsection{Seed Stability Check (Five Seeds, Applicant 269583)}
+Re-running LIME on applicant 269583 across seeds $\{0, 1, 2, 3, 4\}$ (3,000 samples each; Table~\ref{tab:seeds}, Figure~\ref{fig:seeds}) yields a narrow fidelity band ($R^2 \in [0.102, 0.125]$) while the top-3 feature list shifts across runs (top-3 overlap with seed 0: $1.00, 0.67, 1.00, 0.67, 0.67$; mean pairwise Jaccard \textbf{0.54}). \feat{CODE\_GENDER} persists across all five seeds and \feat{AMT\_ANNUITY} appears in four of five, while the remaining slots rotate among \feat{EXT\_SOURCE\_PROD}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, and \feat{EXT\_SOURCE\_MEAN}.
 
 \begin{table}[H]
 \centering
-\caption{Five-seed LIME stability check on applicant 389502 (\texttt{outputs/seed\_stability.json}).}
+\caption{Five-seed LIME stability check on applicant 269583 (\texttt{outputs/seed\_stability.json}).}
 \label{tab:seeds}
 \footnotesize
 \begin{tabularx}{\linewidth}{@{}c r r X@{}}
@@ -419,11 +419,11 @@ Re-running LIME on applicant 389502 across seeds $\{0, 1, 2, 3, 4\}$ (3,000 samp
   \rowcolor{SurfaceLight}
   \textbf{Seed} & \textbf{LIME $R^2$} & \textbf{Local Pred.} & \textbf{Top-3 Features} \\
   \midrule
-  0 & 0.111 & $-3.365$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_PROD}, \feat{CC\_CNT\_DRAWINGS\_ATM\_CURRENT\_MEAN} \\
-  1 & 0.098 & $-3.326$ & \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_MEAN} \\
-  2 & 0.113 & $-3.452$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_PROD} \\
-  3 & 0.106 & $-3.347$ & \feat{CODE\_GENDER}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, \feat{EXT\_SOURCE\_PROD} \\
-  4 & 0.112 & $-3.400$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_MEAN} \\
+  0 & 0.122 & $-3.291$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_PROD}, \feat{AMT\_ANNUITY} \\
+  1 & 0.102 & $-2.916$ & \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, \feat{CODE\_GENDER}, \feat{AMT\_ANNUITY} \\
+  2 & 0.123 & $-3.003$ & \feat{CODE\_GENDER}, \feat{AMT\_ANNUITY}, \feat{EXT\_SOURCE\_PROD} \\
+  3 & 0.117 & $-3.059$ & \feat{CODE\_GENDER}, \feat{AMT\_ANNUITY}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN} \\
+  4 & 0.125 & $-3.335$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_MEAN} \\
   \bottomrule
 \end{tabularx}
 \end{table}
@@ -431,7 +431,7 @@ Re-running LIME on applicant 389502 across seeds $\{0, 1, 2, 3, 4\}$ (3,000 samp
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.94\linewidth]{outputs/figures/fig9_seed_stability.png}
-  \caption{Seed stability for applicant 389502 across five LIME random seeds: fidelity remains near 0.11 while top-3 membership shifts (mean pairwise Jaccard 0.52).}
+  \caption{Seed stability for applicant 269583 across five LIME random seeds: fidelity remains near 0.12 while top-3 membership shifts (mean pairwise Jaccard 0.54).}
   \label{fig:seeds}
 \end{figure}
 
@@ -459,14 +459,14 @@ The pipeline strictly separates offline training/evaluation from online inferenc
   1. Feature Engineering & \texttt{01\_features.py}, \texttt{07\_eda.py} & Joins 7 Kaggle CSVs $\rightarrow$ \texttt{features.parquet} (307,507 $\times$ 369), EDA stats \& \texttt{fig6}. \\
   2. Training \& Tuning & \texttt{02\_blackbox.py}, \texttt{08\_baselines.py} & Saves 5 LightGBM folds (\texttt{lgb\_fold0..4.txt}, 16\,MB), \texttt{tuning\_runs.csv}, \texttt{model\_comparison.csv}. \\
   3. App Packaging & \texttt{10\_app\_data.py} & Exports 1,500-row LIME background (1.2\,MB), 200 holdout rows (0.37\,MB), and \texttt{app\_meta.json}. \\
-  4. Inference \& Eval & \texttt{explain\_lib.py}, \texttt{streamlit\_app.py}, \texttt{09\_eval.py} & Shared inference-only layer; live Streamlit app + 50-case evaluation (\texttt{explain\_eval.csv}). \\
+  4. Inference \& Eval & \texttt{explain\_lib.py}, \texttt{streamlit\_app.py}, \texttt{09\_eval.py} & Shared inference-only layer; live Streamlit app + 30-case evaluation (\texttt{explain\_eval.csv}). \\
   \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{itemize}[leftmargin=16pt, itemsep=2pt]
   \item \textbf{Inference only:} \texttt{streamlit\_app.py} loads \texttt{lgb\_fold*.txt} and \texttt{lime\_background.parquet}; it never calls \texttt{fit}. Model files are committed to the repository, so deployment requires no dataset download and no training.
-  \item \textbf{Deterministic, reproducible artifacts:} Split seed, LIME seed, sample sizes, and the 50 evaluation applicants are fixed in code. All experiment logs (\texttt{tuning\_runs.csv}, \texttt{model\_details.json}, \texttt{explain\_eval.csv}) are machine-readable CSV/JSON files.
+  \item \textbf{Deterministic, reproducible artifacts:} Split seed, LIME seed, sample sizes, and the 30 evaluation applicants are fixed in code. All experiment logs (\texttt{tuning\_runs.csv}, \texttt{model\_details.json}, \texttt{explain\_eval.csv}) are machine-readable CSV/JSON files.
   \item \textbf{Pinned environment:} \texttt{requirements.txt} pins all 12 direct dependencies on Python 3.12 (key packages: \texttt{lightgbm==4.7.0}, \texttt{scikit-learn==1.7.2}, \texttt{xgboost==3.3.0}, \texttt{shap==0.52.0}, \texttt{lime==0.2.0.1}, \texttt{streamlit==1.52.2}, \texttt{pandas==2.3.3}).\par
   \item \textbf{Data compliance:} \texttt{outputs/blackbox\_preds.parquet} is git-ignored because it contains Kaggle labels; \texttt{02\_blackbox.py} regenerates it locally.
 \end{itemize}
@@ -508,7 +508,7 @@ The application is deployed live on \textbf{Streamlit Community Cloud} (free tie
 
 \begin{enumerate}[leftmargin=18pt, itemsep=2pt]
   \item \textbf{Fidelity $\neq$ truth:} Both methods explain the LightGBM model, not causal real-world repayment behaviour.
-  \item \textbf{Low LIME fidelity and partial seed stability:} Mean $R^2 = 0.17$ (max 0.30) and seed Jaccard 0.52 mean LIME reasons are indicative rather than evidentiary here.
+  \item \textbf{Low LIME fidelity and partial seed stability:} Mean $R^2 = 0.173$ (max 0.304) and seed Jaccard 0.54 mean LIME reasons are indicative rather than evidentiary here.
   \item \textbf{Correlated attributions in SHAP:} TreeSHAP splits credit across correlated features (external scores, derived ratios), so rankings are specific to this feature representation.
   \item \textbf{Partly circular explanations:} The strongest drivers are external bureau scores with undisclosed formulas, limiting actionable recourse.
   \item \textbf{LIME imputation shift:} Median imputation for LIME moves the evaluated point by 0.29 log-odds on average.
@@ -538,7 +538,7 @@ The application is deployed live on \textbf{Streamlit Community Cloud} (free tie
   \textbf{Member} & \textbf{Contribution} \\
   \midrule
   Muhammad Sharique Baig (28369) & Multi-table data engineering \& feature pipeline (\texttt{01\_features.py}), exploratory data analysis (\texttt{07\_eda.py}), LightGBM 5-fold black-box model (\texttt{02\_blackbox.py}), global surrogate study \& interactive site (\texttt{03\_surrogate.py}--\texttt{06\_web\_extras.py}, \texttt{site/}), repository \& MLOps packaging (\texttt{requirements.txt}, deployment setup), and report sections on problem framing, dataset/preprocessing, modeling, and deployment. \\
-  Maira Aijaz (28552) & Baseline and hyperparameter tuning experiments across Logistic Regression, Random Forest, XGBoost, and LightGBM (\texttt{08\_baselines.py}), shared inference and LIME/SHAP explainability layer (\texttt{explain\_lib.py}, \texttt{10\_app\_data.py}), Streamlit web application \& input validation (\texttt{streamlit\_app.py}), 50-observation explanation evaluation, 3-case analysis \& 5-seed stability study (\texttt{09\_eval.py}), and report sections on model comparison, explainability methodology, evaluation findings, and limitations. \\
+  Maira Aijaz (28552) & Baseline and hyperparameter tuning experiments across Logistic Regression, Random Forest, XGBoost, and LightGBM (\texttt{08\_baselines.py}), shared inference and LIME/SHAP explainability layer (\texttt{explain\_lib.py}, \texttt{10\_app\_data.py}), Streamlit web application \& input validation (\texttt{streamlit\_app.py}), 30-observation explanation evaluation, 3-case analysis \& 5-seed stability study (\texttt{09\_eval.py}), and report sections on model comparison, explainability methodology, evaluation findings, and limitations. \\
   \bottomrule
 \end{tabularx}
 \end{table}
@@ -563,7 +563,7 @@ python 06_web_extras.py   # Extra site data
 python 07_eda.py          # EDA summary + fig6                                ~1 min
 python 08_baselines.py    # Tuning + Logistic/RF/XGB/LGBM comparison, fig7    ~20 min
 python 10_app_data.py     # App artifacts (LIME background, holdout sample)   ~1 min
-python 09_eval.py         # 50-case evaluation, 3 cases, 5-seed stability     ~5 min
+python 09_eval.py         # 30-case evaluation, 3 cases, 5-seed stability     ~2 min
 
 # 3. Run the web application locally
 pip install -r requirements.txt
@@ -584,7 +584,7 @@ streamlit run streamlit_app.py
   EDA & \texttt{outputs/eda\_summary.json}, \texttt{outputs/figures/fig6\_eda.png} \\
   Hyperparameter experiments & \texttt{outputs/tuning\_runs.csv}, \texttt{outputs/model\_details.json} \\
   Model comparison & \texttt{outputs/model\_comparison.csv}, \texttt{outputs/figures/fig7\_model\_comparison.png} \\
-  50-observation statistics & \texttt{outputs/explain\_eval.csv}, \texttt{outputs/explain\_eval\_summary.json}, \texttt{outputs/figures/fig8\_explanation\_eval.png} \\
+  30-observation statistics & \texttt{outputs/explain\_eval.csv}, \texttt{outputs/explain\_eval\_summary.json}, \texttt{outputs/figures/fig8\_explanation\_eval.png} \\
   Three representative cases & \texttt{outputs/case\_analysis.md} \\
   Five-seed stability & \texttt{outputs/seed\_stability.json}, \texttt{outputs/figures/fig9\_seed\_stability.png} \\
   Live LIME/SHAP diagnostics & \texttt{streamlit\_app.py} (and \url{https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/}) \\

@@ -30,16 +30,16 @@ Hyperparameter search: 15 candidates, 3-fold CV on a 40k dev sample (`outputs/tu
 The black box buys +0.0205 AUC and +3.5 pp recall at the policy cut-off over a full logistic
 regression — a 9% reduction in ranking error.
 
-## Explanation evaluation (50 random holdout applicants, log-odds scale)
+## Explanation evaluation (30 random holdout applicants, log-odds scale)
 
 | Metric | Mean | Median | Range |
 |---|---|---|---|
-| LIME local weighted fidelity R² | 0.170 | 0.143 | 0.090 – 0.303 |
+| LIME local weighted fidelity R² | 0.173 | 0.159 | 0.093 – 0.304 |
 | SHAP absolute reconstruction error | 0.0000 | 0.0000 | exact |
-| Top-3 LIME∩SHAP features (of 3) | 1.16 | 1.0 | 0 – 3 |
-| Directional agreement (shared features) | 0.99 | 1.00 | 0.50 – 1.00 |
+| Top-3 LIME∩SHAP features (of 3) | 1.20 | 1.0 | 0 – 3 |
+| Directional agreement (shared features) | 1.00 | 1.00 | 1.00 – 1.00 |
 
-Five LIME seeds on one applicant: mean pairwise Jaccard **0.52**; fidelity stays at 0.098–0.113 while
+Five LIME seeds on one applicant: mean pairwise Jaccard **0.54**; fidelity stays at 0.102–0.125 while
 the top-3 list changes. TreeSHAP is exact and deterministic; LIME is a weak local approximation of
 this 369-feature, 4,441-tree model — the app shows both and labels the fidelity so a reader can
 judge. Details: `outputs/case_analysis.md`, `outputs/explain_eval.csv`.
@@ -92,7 +92,7 @@ python 06_web_extras.py   # trade-off, calibration and gender data for the site
 python 07_eda.py          # EDA summary + fig6
 python 08_baselines.py    # tuning log + logistic/RF/XGB/LightGBM comparison, fig7
 python 10_app_data.py     # app artifacts: LIME background, holdout sample, form metadata
-python 09_eval.py         # 50-case evaluation, case studies, five-seed stability
+python 09_eval.py         # 30-case evaluation, case studies, five-seed stability
 ```
 
 Python 3.12 with the versions pinned in `requirements.txt` (lightgbm 4.7, scikit-learn 1.7,
@@ -114,7 +114,7 @@ src/
   06_web_extras.py      site extras
   07_eda.py             EDA + fig6
   08_baselines.py       tuning + model comparison + fig7
-  09_eval.py            50-observation explanation evaluation + cases + seeds
+  09_eval.py            30-observation explanation evaluation + cases + seeds
   10_app_data.py        app artifacts
   explain_lib.py        shared inference/explanation layer used by app and 09
 outputs/                metrics, figures, models, evaluation records, app artifacts
