@@ -52,7 +52,7 @@
 
 % ------------------------------------------------------------------ Section Styling
 \titleformat{\section}
-  {\large\bfseries\color{AccentBlue}}
+  {\large\bfseries\color{InkDark}}
   {\thesection.}{0.55em}{}[\vspace{-4pt}\textcolor{RuleGray}{\rule{\linewidth}{0.6pt}}]
 \titleformat{\subsection}
   {\normalsize\bfseries\color{InkDark}}
@@ -85,7 +85,7 @@
 
 % ================================================================== TITLE BLOCK
 \begin{center}
-  {\small\scshape\color{AccentBlue} Introduction to Machine Learning (Semester 7) $\cdot$ IBA Karachi $\cdot$ Fall 2026 $\cdot$ Project 2 --- MLOps \& Explainable ML}\\[6pt]
+  {\small\scshape\color{InkMuted} Introduction to Machine Learning (Semester 7) $\cdot$ IBA Karachi $\cdot$ Fall 2026 $\cdot$ Project 2 --- MLOps \& Explainable ML}\\[6pt]
   {\LARGE\bfseries Building and Deploying an Explainable ML Application}\\[4pt]
   {\large\itshape\color{InkMuted} Credit-Default Prediction with LightGBM, Explained Locally with LIME and SHAP}\\[8pt]
   {\normalsize\bfseries Muhammad Sharique Baig} {\small(28369)} \quad$\cdot$\quad {\normalsize\bfseries Maira Aijaz} {\small(28552)}
@@ -113,12 +113,12 @@
   breakable,
   colback=SurfaceLight,
   colframe=RuleGray,
-  borderline west={2.5pt}{0pt}{AccentBlue},
+  borderline west={2.5pt}{0pt}{InkDark},
   boxrule=0.5pt,
   arc=2pt,
   left=10pt, right=10pt, top=8pt, bottom=8pt
 ]
-\textbf{\color{AccentBlue} Abstract.}
+\textbf{\color{InkDark} Abstract.}
 We predict consumer loan default on the Home Credit Default Risk dataset (307,507 applicants, 369 engineered features from seven linked tables) and deploy an application that explains every individual prediction. Three black-box families (LightGBM, XGBoost, Random Forest) are compared with a full logistic-regression baseline after a systematic hyperparameter search. The deployed LightGBM reaches \textbf{AUC 0.7948} on a 61,502-applicant holdout, against \textbf{0.7743} for the logistic baseline. The application loads the saved models (never retraining) and shows, for one applicant, the predicted probability plus local explanations from \textbf{LIME and SHAP on the same scale (the model's log-odds)} with all required diagnostics: LIME local weighted fidelity $R^2$, the black-box and local-surrogate predictions, the SHAP baseline and reconstructed output plus its absolute error, top-3 feature agreement, and directional agreement. Evaluation over 50 random holdout observations shows SHAP reconstruction is exact (error $0.0000$) while LIME's local linear approximation is weak on this model (mean weighted $R^2 = 0.170$, mean top-3 overlap $1.16/3$, mean pairwise seed Jaccard $0.52$)---a finding we trace to 369 correlated features and a highly non-linear model, and one that changes how the two methods should be used in a regulated credit process.
 \end{tcolorbox}
 
@@ -127,7 +127,7 @@ We predict consumer loan default on the Home Credit Default Risk dataset (307,50
 \renewcommand{\arraystretch}{1.2}
 \begin{tabularx}{\linewidth}{@{}*{4}{>{\centering\arraybackslash}X}@{}}
   \toprule
-  \textbf{\large\color{AccentBlue} 0.7948} & \textbf{\large\color{AccentBlue} +0.0205} & \textbf{\large\color{AccentBlue} 0.0000} & \textbf{\large\color{DataOrange} 0.170} \\
+  \textbf{\large\color{InkDark} 0.7948} & \textbf{\large\color{InkDark} +0.0205} & \textbf{\large\color{InkDark} 0.0000} & \textbf{\large\color{InkDark} 0.170} \\
   \footnotesize Holdout ROC AUC (LightGBM) & \footnotesize AUC Gain vs.\ Logistic & \footnotesize SHAP Abs.\ Error (50 cases) & \footnotesize Mean LIME $R^2$ (50 cases) \\
   \bottomrule
 \end{tabularx}
