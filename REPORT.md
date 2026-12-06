@@ -7,12 +7,9 @@
 | | |
 |---|---|
 | **Team** | Muhammad Sharique Baig (28369), Maira Aijaz (28552) |
-| **Deployed application** | _[Streamlit Community Cloud URL — see §7.3]_ |
+| **Deployed application** | https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/ |
 | **Narrative project site** | https://shariquebaig.github.io/xai-credit-surrogate/ |
 | **GitHub repository** | https://github.com/ShariqueBaig/xai-credit-surrogate |
-
-> Export this file to PDF (e.g. VS Code Markdown PDF, or `pandoc REPORT.md -o report.pdf`)
-> before submitting. Figures live in `outputs/figures/`.
 
 ---
 
@@ -466,7 +463,7 @@ gender audit. Static by design; it does not run inference.
 
 **Links**
 
-- Deployed application: _[Streamlit Community Cloud URL — add after deploying §7.3]_
+- Deployed application: https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/
 - GitHub repository: https://github.com/ShariqueBaig/xai-credit-surrogate
 - Narrative project site: https://shariquebaig.github.io/xai-credit-surrogate/
 

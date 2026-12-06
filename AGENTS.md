@@ -137,10 +137,9 @@ XAI Assignment/
       error, top-3 and directional agreement, plain language, limitations); 50-case evaluation
       (`09_eval.py`, fig8/fig9) + `case_analysis.md`. `REPORT.md` + README + requirements written.
       App run headlessly with Streamlit AppTest: both input paths, no exceptions.
-- [ ] **Deploy the app to Streamlit Community Cloud** (needs the student's GitHub login):
-      share.streamlit.io -> New app -> repo ShariqueBaig/xai-credit-surrogate, branch main,
-      file streamlit_app.py -> Deploy. Then paste the URL into REPORT.md and README.md.
-- [ ] Fill team names / roll numbers / contribution split in REPORT.md §9, export to PDF, submit.
+- [x] **Deploy the app to Streamlit Community Cloud** (2026-12-06):
+      https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/ (Python 3.12, verified live).
+- [x] Filled team names / roll numbers / contribution split in REPORT.md §9, added live URL, and exported `REPORT.pdf`.
 
 ### Key results (holdout)
 - Black box AUC 0.7948. 6-feature printed scorecard: fidelity R² 0.667, rank corr 0.812, decline overlap 59.3%,

@@ -13,7 +13,7 @@ Home Credit credit-default model:
 
 | | |
 |---|---|
-| Deployed app | _[Streamlit Community Cloud URL — deploy with §Deploy below]_ |
+| Deployed app | https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/ |
 | Narrative site | https://shariquebaig.github.io/xai-credit-surrogate/ |
 | Report | [REPORT.md](REPORT.md) · full numbers in [RESULTS.md](RESULTS.md) and `outputs/` |
 
