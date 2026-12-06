@@ -11,3 +11,12 @@ outputs/blackbox_preds.parquet
 
 # Assignment prompt PDF (local reference only)
 Project 2 - MLOps and ExplainableML.pdf
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz

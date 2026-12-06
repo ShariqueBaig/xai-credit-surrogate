@@ -1,0 +1,596 @@
+\documentclass[10pt, a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newpxtext}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage[a4paper, margin=0.85in, top=0.9in, bottom=0.9in]{geometry}
+
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs, tabularx, array, multirow, colortbl}
+\usepackage[table]{xcolor}
+\usepackage{graphicx}
+\usepackage[font=small, labelfont=bf]{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+\usepackage{listings}
+\usepackage{setspace}
+\usepackage{parskip}
+\usepackage[hidelinks, colorlinks=true, linkcolor=AccentBlue, urlcolor=AccentBlue, citecolor=AccentBlue]{hyperref}
+
+% ------------------------------------------------------------------ Palette
+\definecolor{AccentBlue}{HTML}{1F5FA8}
+\definecolor{DataOrange}{HTML}{D95B26}
+\definecolor{InkDark}{HTML}{1A1A1A}
+\definecolor{InkMuted}{HTML}{52514E}
+\definecolor{SurfaceLight}{HTML}{F6F5F2}
+\definecolor{RuleGray}{HTML}{D6D5D0}
+
+\color{InkDark}
+\setstretch{1.14}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+% ------------------------------------------------------------------ Headers & Footers
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{InkMuted} Project 2: Explainable Credit-Default ML Application}
+\fancyhead[R]{\small\color{InkMuted} IBA Karachi $\cdot$ IML Fall 2026}
+\fancyfoot[C]{\small\color{InkMuted} \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \fancyfoot[C]{\small\color{InkMuted} \thepage}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+% ------------------------------------------------------------------ Section Styling
+\titleformat{\section}
+  {\large\bfseries\color{AccentBlue}}
+  {\thesection.}{0.55em}{}[\vspace{-4pt}\textcolor{RuleGray}{\rule{\linewidth}{0.6pt}}]
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{InkDark}}
+  {\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+% ------------------------------------------------------------------ Listings
+\lstset{
+  basicstyle=\ttfamily\footnotesize\color{InkDark},
+  backgroundcolor=\color{SurfaceLight},
+  frame=single,
+  rulecolor=\color{RuleGray},
+  framesep=6pt,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  commentstyle=\color{InkMuted},
+}
+
+% ------------------------------------------------------------------ Helpers
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\feat}[1]{\texttt{\small #1}}
+\newcommand{\trow}[1]{\rowcolor{SurfaceLight}#1}
+
+\begin{document}
+\thispagestyle{plain}
+
+% ================================================================== TITLE BLOCK
+\begin{center}
+  {\small\scshape\color{AccentBlue} Introduction to Machine Learning (Semester 7) $\cdot$ IBA Karachi $\cdot$ Fall 2026 $\cdot$ Project 2 --- MLOps \& Explainable ML}\\[6pt]
+  {\LARGE\bfseries Building and Deploying an Explainable ML Application}\\[4pt]
+  {\large\itshape\color{InkMuted} Credit-Default Prediction with LightGBM, Explained Locally with LIME and SHAP}\\[8pt]
+  {\normalsize\bfseries Muhammad Sharique Baig} {\small(28369)} \quad$\cdot$\quad {\normalsize\bfseries Maira Aijaz} {\small(28552)}
+\end{center}
+
+\begin{tcolorbox}[
+  enhanced,
+  colback=SurfaceLight,
+  colframe=RuleGray,
+  boxrule=0.6pt,
+  arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt
+]
+\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+  \textbf{Deployed Application:} & \url{https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/} \\
+  \textbf{GitHub Repository:} & \url{https://github.com/ShariqueBaig/xai-credit-surrogate} \\
+  \textbf{Narrative Project Site:} & \url{https://shariquebaig.github.io/xai-credit-surrogate/} \\
+\end{tabularx}
+\end{tcolorbox}
+
+% ================================================================== ABSTRACT & KPI STRIP
+\begin{tcolorbox}[
+  enhanced,
+  breakable,
+  colback=SurfaceLight,
+  colframe=RuleGray,
+  borderline west={2.5pt}{0pt}{AccentBlue},
+  boxrule=0.5pt,
+  arc=2pt,
+  left=10pt, right=10pt, top=8pt, bottom=8pt
+]
+\textbf{\color{AccentBlue} Abstract.}
+We predict consumer loan default on the Home Credit Default Risk dataset (307,507 applicants, 369 engineered features from seven linked tables) and deploy an application that explains every individual prediction. Three black-box families (LightGBM, XGBoost, Random Forest) are compared with a full logistic-regression baseline after a systematic hyperparameter search. The deployed LightGBM reaches \textbf{AUC 0.7948} on a 61,502-applicant holdout, against \textbf{0.7743} for the logistic baseline. The application loads the saved models (never retraining) and shows, for one applicant, the predicted probability plus local explanations from \textbf{LIME and SHAP on the same scale (the model's log-odds)} with all required diagnostics: LIME local weighted fidelity $R^2$, the black-box and local-surrogate predictions, the SHAP baseline and reconstructed output plus its absolute error, top-3 feature agreement, and directional agreement. Evaluation over 50 random holdout observations shows SHAP reconstruction is exact (error $0.0000$) while LIME's local linear approximation is weak on this model (mean weighted $R^2 = 0.170$, mean top-3 overlap $1.16/3$, mean pairwise seed Jaccard $0.52$)---a finding we trace to 369 correlated features and a highly non-linear model, and one that changes how the two methods should be used in a regulated credit process.
+\end{tcolorbox}
+
+\vspace{2pt}
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}*{4}{>{\centering\arraybackslash}X}@{}}
+  \toprule
+  \textbf{\large\color{AccentBlue} 0.7948} & \textbf{\large\color{AccentBlue} +0.0205} & \textbf{\large\color{AccentBlue} 0.0000} & \textbf{\large\color{DataOrange} 0.170} \\
+  \footnotesize Holdout ROC AUC (LightGBM) & \footnotesize AUC Gain vs.\ Logistic & \footnotesize SHAP Abs.\ Error (50 cases) & \footnotesize Mean LIME $R^2$ (50 cases) \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+% ================================================================== SECTION 1
+\section{Problem, and Why Explanations Are Required}
+
+Consumer credit is one of the few machine-learning applications where an explanation is a legal requirement, not a courtesy:
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item \textbf{ECOA / Regulation B (US)} requires adverse-action reasons when an application is declined.
+  \item \textbf{GDPR Article 22} grants a right not to be subject to purely automated decisions without safeguards; recital 71 mentions the right to an explanation.
+  \item \textbf{EU AI Act} classifies creditworthiness scoring as high-risk, with transparency and human-oversight obligations.
+\end{itemize}
+
+A model with 4,441 trees and 137,640 splits cannot be read by a loan officer, an auditor, or an applicant. This project therefore pairs two deliverables that must agree with each other: (1) a \textbf{high-performing black box} for predictive accuracy, and (2) a \textbf{deployed explanation layer} that explains \emph{why this applicant} received this score, alongside diagnostics that let a reviewer judge how much to trust the explanation (LIME fidelity, SHAP reconstruction error, cross-method agreement, and seed stability).
+
+The repository additionally contains a complementary \textbf{global surrogate} study (a 6-line points scorecard that copies the black box; see \texttt{RESULTS.md} and the narrative site) illustrating the accuracy cost of extreme global simplicity. The graded deliverables are the model comparison, the deployed LIME/SHAP application, and this report.
+
+% ================================================================== SECTION 2
+\section{Dataset and Exploratory Data Analysis}
+
+We use the \textbf{Home Credit Default Risk} dataset (Kaggle, 2018), where each applicant in \texttt{application\_train} has a binary \texttt{TARGET} ($1 = \text{defaulted}$). Seven relational tables are joined at the applicant level (Table~\ref{tab:tables}).
+
+\begin{table}[H]
+\centering
+\caption{Relational tables joined into the applicant-level feature matrix.}
+\label{tab:tables}
+\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Table} & \textbf{Grain} & \textbf{Use} \\
+  \midrule
+  \feat{application\_train} & 1 row per applicant & Demographics, income, loan, external scores \\
+  \feat{bureau} + \feat{bureau\_balance} & Previous credits elsewhere, monthly & Debt, overdue amounts, late-month share \\
+  \feat{previous\_application} & Earlier Home Credit applications & Approval and refusal history \\
+  \feat{POS\_CASH\_balance} & Monthly POS/cash-loan snapshots & Overdue days \\
+  \feat{installments\_payments} & 1 row per installment & Days late, payment shortfall \\
+  \feat{credit\_card\_balance} & Monthly credit-card snapshots & Utilisation, overdue \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Size requirement.} Starting from 307,511 applicants, 4 rows with \feat{CODE\_GENDER=XNA} are dropped, leaving \textbf{307,507 applicants} and \textbf{369 engineered features} after removing near-constant/empty columns. This clears the $\ge 25{,}000$ observations and $>15$ useful features requirement by a wide margin; every feature is either a raw application field, a behavioural table aggregate, or a documented ratio.
+
+\textbf{Exploratory findings} (\texttt{src/07\_eda.py} $\rightarrow$ \texttt{outputs/eda\_summary.json}, Figure~\ref{fig:eda}):
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item \textbf{Class balance:} 24,825 defaults (\textbf{8.07\%}). Accuracy is uninformative under 11:1 imbalance; we report ROC AUC, log-loss, Brier score, and recall/precision at the operational 10\%-decline policy.
+  \item \textbf{Missingness:} Mean 26.9\% per feature; \textbf{108 of 369 features are $>50\%$ missing}. This is structural (no credit card, no previous application, or no bureau record), not data corruption. It motivates tree models with native missing handling and requires an explicit imputation compromise for LIME (\S\ref{sec:lime}).
+  \item \textbf{Strongest univariate signals} (Spearman $|\rho|$): \feat{EXT\_SOURCE\_3} (0.162), \feat{EXT\_SOURCE\_1} (0.155), \feat{EXT\_SOURCE\_2} (0.153), and \feat{DAYS\_BIRTH} (0.081). External bureau scores dominate, which informs the interpretability discussion in \S\ref{sec:tradeoff}.
+  \item \textbf{External score 2} median: 0.574 for repayers vs.\ \textbf{0.440 for defaulters} (Figure~\ref{fig:eda}, panel 3).
+  \item \textbf{Education} (panel 4): 5.4\% default for higher education, 8.9\% secondary, 10.9\% lower secondary.
+  \item \textbf{Gender:} Women 7.0\% ($n=202{,}448$), men 10.1\% ($n=105{,}059$). This disparity is revisited in \S\ref{sec:fairness}.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\linewidth]{outputs/figures/fig6_eda.png}
+  \caption{Exploratory data analysis across 307,507 applicants and 369 engineered features: class balance, post-join missingness, \feat{EXT\_SOURCE\_2} shift by outcome, and default rate by education level.}
+  \label{fig:eda}
+\end{figure}
+
+% ================================================================== SECTION 3
+\section{Preprocessing and Leakage Control}
+
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item \feat{DAYS\_EMPLOYED = 365243} (the dataset's ``not employed'' sentinel) is recoded to missing (\texttt{NaN}).
+  \item Human-readable ratios: credit/income, annuity/income, loan term, credit/goods price, income per household member, employed/age, and \feat{EXT\_SOURCE\_MEAN/MIN/STD/PROD}.
+  \item Aggregations from the six behavioural tables (\texttt{mean/max/min/sum/size}, late-month share, refusal share, last-365-day lateness)---all computed per applicant with zero target involvement.
+  \item Categoricals kept as pandas \texttt{category} for LightGBM; the 4 rows with \feat{CODE\_GENDER=XNA} are dropped.
+\end{itemize}
+
+\textbf{Leakage controls:}
+\begin{enumerate}[leftmargin=18pt, itemsep=2pt]
+  \item A stratified \textbf{20\% holdout (61,502 applicants)} is carved out with \texttt{random\_state=42} before any training and is used solely for final metrics and explanation evaluation.
+  \item Hyperparameter selection runs \textbf{3-fold CV on a 40,000-row sample of the dev set only} (\S\ref{sec:tuning}); the holdout never enters any tuning decision.
+  \item The logistic baseline's \textbf{median imputation and standardisation are fitted on dev only} (and strictly inside each CV fold via a scikit-learn \texttt{Pipeline} during tuning); categorical modes for LIME in \texttt{10\_app\_data.py} are likewise computed on dev only.
+  \item Global surrogates (the complementary study) are fitted to black-box \textbf{out-of-fold} predictions, never holdout predictions.
+  \item All scripts share one split definition (\texttt{src/config.py}, \texttt{SEED=42}), guaranteeing every number in this report evaluates the exact same 61,502 holdout applicants.
+\end{enumerate}
+
+% ================================================================== SECTION 4
+\section{Model Development}
+
+\subsection{Protocol}
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item \textbf{Split:} Dev = 246,005 applicants (80\%); Holdout = 61,502 applicants (20\%).
+  \item \textbf{LightGBM (deployed model):} Trained in \textbf{5-fold stratified CV} on dev with early stopping on AUC (200 rounds); holdout prediction is the average of the five fold models.
+  \item \textbf{XGBoost, Random Forest, and Logistic Regression:} Tuned on a 40k dev sample, then \textbf{refit on all 246,005 dev rows} and scored once on the holdout.
+  \item \textbf{Metrics:} ROC AUC, log-loss, Brier score, and recall/precision when declining the riskiest 10\% of the holdout (the operational lending policy).
+\end{itemize}
+
+\subsection{Hyperparameter Experiments}
+\label{sec:tuning}
+Fifteen candidates were evaluated and logged to \texttt{outputs/tuning\_runs.csv} (family, parameters, mean CV AUC $\pm$ std, runtime). Table~\ref{tab:tuning} summarises the best configuration per family.
+
+\begin{table}[H]
+\centering
+\caption{Hyperparameter search summary (3-fold stratified CV on 40,000 dev rows).}
+\label{tab:tuning}
+\small
+\begin{tabularx}{\linewidth}{@{}l Y l r@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Family} & \textbf{Candidate Grid} & \textbf{Best Config} & \textbf{CV AUC} \\
+  \midrule
+  Logistic (492 one-hot cols) & $C \in \{0.01, 0.1, 1.0\}$ & $C = 0.01$ & $0.7602 \pm 0.0070$ \\
+  Random Forest & $\text{depth} \in \{\text{None}, 20\} \times \text{leaf} \in \{5,10,20\} \times \text{max\_feat} \in \{\text{sqrt}, 0.25\}$ & depth None, leaf 20, sqrt & $0.7564 \pm 0.0169$ \\
+  XGBoost & $\text{depth} \in \{5, 7\} \times \text{min\_child\_weight} \in \{1, 10\}$, 700 rounds & depth 5, weight 10 & \textbf{0.7720 $\pm$ 0.0098} \\
+  LightGBM & $\text{num\_leaves} \in \{31, 63\} \times \text{colsample} \in \{0.3, 0.5\}$ & leaves 31, colsample 0.3 & $0.7670 \pm 0.0092$ \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+Two observations shaped the final design. First, shallower trees win (depth 5 beats depth 7 by 0.005--0.009 AUC): with 8\% positives and heavy-tailed monetary features, deeper trees overfit the dev sample. Second, \texttt{max\_features=0.25} for Random Forest was both less accurate and $5\times$ slower than \texttt{sqrt}.
+
+\subsection{Final Predictive Performance (61,502-Applicant Holdout)}
+Table~\ref{tab:comparison} and Figure~\ref{fig:models} present final holdout performance across all four model families.
+
+\begin{table}[H]
+\centering
+\caption{Final holdout performance on 61,502 unseen applicants (\texttt{outputs/model\_comparison.csv}).}
+\label{tab:comparison}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}Y r r r r r r l@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Model} & \textbf{AUC} & \textbf{Log-loss} & \textbf{Brier} & \textbf{Rec.@10\%} & \textbf{Prec.@10\%} & \textbf{Time} & \textbf{Size} \\
+  \midrule
+  Logistic regression (baseline) & 0.7743 & 0.2412 & 0.0668 & 35.6\% & 28.7\% & 11\,s & 492 coeffs \\
+  Random Forest & 0.7668 & 0.2446 & 0.0675 & 35.1\% & 28.3\% & 237\,s & 250 trees, 1.85M nodes \\
+  XGBoost & 0.7927 & 0.2344 & 0.0651 & 38.8\% & 31.4\% & 114\,s & 700 trees \\
+  \rowcolor{SurfaceLight}
+  \textbf{LightGBM (deployed)} & \textbf{0.7948} & \textbf{0.2337} & \textbf{0.0650} & \textbf{39.1\%} & \textbf{31.5\%} & 686\,s & 4,441 trees (5 folds) \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\linewidth]{outputs/figures/fig7_model_comparison.png}
+  \caption{Holdout ROC AUC comparison across the interpretable baseline and three black-box families.}
+  \label{fig:models}
+\end{figure}
+
+\textbf{Why LightGBM was kept as the deployed model.} On the 40k fixed-round tuning sweep, LightGBM's 1,200 unstopped trees slightly overfit the 26.7k training folds compared with XGBoost's 700 trees (CV AUC 0.7670 vs.\ 0.7720). When trained on the full 246k dev set with early stopping (200 rounds) and \texttt{num\_leaves=32} (\texttt{src/02\_blackbox.py}), LightGBM achieves \textbf{0.7917 5-fold OOF CV AUC} (folds 0.7901--0.7931) and the strongest holdout performance across every metric (AUC 0.7948, log-loss 0.2337, Brier 0.0650, recall 39.1\%). It handles the 108 heavily-missing features natively without imputation in the main path, and its native \texttt{pred\_contrib} gives \textbf{exact TreeSHAP}. XGBoost is a close second ($-0.0021$ AUC) and $6\times$ faster to train, making it a legitimate alternative, though there is no reason to trade accuracy and exact SHAP for training speed in a batch-retrained credit model. Random Forest is an instructive negative result: with \texttt{max\_features=sqrt} on 369 correlated features, it never sees enough of the signal per split and \textbf{fails to beat logistic regression}, despite being $20\times$ slower.
+
+\subsection{Accuracy vs.\ Interpretability Trade-Off}
+\label{sec:tradeoff}
+
+\begin{table}[H]
+\centering
+\caption{Direct comparison between the interpretable baseline and deployed black box.}
+\label{tab:tradeoff}
+\small
+\begin{tabularx}{\linewidth}{@{}Y r r r@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Criterion} & \textbf{Logistic Baseline} & \textbf{LightGBM} & \textbf{Difference} \\
+  \midrule
+  Holdout ROC AUC & 0.7743 & 0.7948 & \textbf{+0.0205} \\
+  Relative reduction in ranking error ($1 - \text{AUC}$) & --- & --- & \textbf{9.1\%} \\
+  Defaulters caught at 10\% decline policy & 35.6\% & 39.1\% & \textbf{+3.5 pp} \\
+  Readable directly by a human & Yes (492 coefficients) & No (4,441 trees) & --- \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+The predictive gain is operationally meaningful. At a 10\% decline rate on 61,502 applicants (about 4,960 real defaulters), LightGBM catches roughly 170 more defaulters than the logistic baseline and yields better-calibrated probabilities (Brier 0.0650 vs.\ 0.0668). For a lender pricing and provisioning against credit losses, a 9.1\% reduction in ranking error justifies losing built-in interpretability---\textbf{provided the explanation layer is trustworthy}, which \S\ref{sec:eval} evaluates.
+
+% ================================================================== SECTION 5
+\section{Explainability Implementation}
+
+\subsection{SHAP --- Exact TreeSHAP on the Log-Odds Scale}
+The five saved boosters (\texttt{outputs/models/lgb\_fold0..4.txt}) are loaded for inference only. For an applicant $x$, each fold model $f_k$ is evaluated with \texttt{predict(pred\_contrib=True)}, and both the expected value $\phi_0^{(k)}$ and feature contributions $\phi_j^{(k)}$ are averaged across the $K=5$ folds. Because the deployed raw score $F(x)$ is itself the fold average, additivity holds \textbf{exactly}:
+\begin{equation}
+  \hat{y}_{\text{SHAP}}(x) = \bar{\phi}_0 + \sum_{j=1}^{369} \bar{\phi}_j(x) = \frac{1}{5}\sum_{k=1}^{5} f_k(x) = F(x), \qquad P(\text{default} \mid x) = \sigma(F(x)) = \frac{1}{1 + e^{-F(x)}}.
+\end{equation}
+Across all 50 evaluation cases, the absolute reconstruction error $|\hat{y}_{\text{SHAP}}(x) - F(x)|$ is $0.0000$.
+
+\subsection{LIME --- Local Linear Surrogate in Regression Mode, Same Scale}
+\label{sec:lime}
+\texttt{LimeTabularExplainer} is built from a saved 1,500-applicant dev sample (\texttt{outputs/lime\_background.parquet}, features only, no labels) with \texttt{mode="regression"}, \texttt{discretize\_continuous=True}, 3,000 perturbation samples, and 6 displayed features. The prediction function returns the black box's \textbf{raw score (log-odds)}, not the probability:
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item Both methods must explain \textbf{the same model output} to make top-3 and directional comparison well-defined.
+  \item Probability is a bounded non-linear transform ($\sigma$); mixing log-odds and probability scales distorts linear attribution comparisons.
+  \item Probabilities are displayed in the UI as a separate, explicitly labelled sigmoid transformation.
+\end{itemize}
+From LIME we extract \texttt{explanation.score} (local weighted $R^2$ of the ridge fit), \texttt{explanation.local\_pred} (surrogate prediction at the explained row), and \texttt{local\_exp} (log-odds weights).
+
+\textbf{Missing values.} \texttt{lime\_tabular} cannot accept \texttt{NaN} on the explained row, yet every applicant has missing features (mean 26.9\%). For LIME only, missing entries are filled with saved dev medians (categories with dev modes); the black-box output at that imputed row is reported alongside LIME's diagnostics, and the resulting imputation shift is measured explicitly (mean 0.29 log-odds across the 50 cases, median 0.21). SHAP and the headline prediction always use the raw un-imputed applicant.
+
+\subsection{Agreement Metrics}
+Ranking features by absolute attributed magnitude $|w_j|$ to form the top-3 sets $S_{\text{LIME}}$ and $S_{\text{SHAP}}$:
+\begin{align}
+  \text{Top-3 Agreement} &= \frac{|S_{\text{LIME}} \cap S_{\text{SHAP}}|}{3}, \\
+  \text{Directional Agreement} &= \frac{\bigl|\{j \in S_{\text{LIME}} \cap S_{\text{SHAP}} : \operatorname{sgn}(w^{\text{LIME}}_j) = \operatorname{sgn}(w^{\text{SHAP}}_j)\}\bigr|}{|S_{\text{LIME}} \cap S_{\text{SHAP}}|}.
+\end{align}
+Directional agreement is undefined (reported as \texttt{n/a}, never 100\%) when $S_{\text{LIME}} \cap S_{\text{SHAP}} = \emptyset$.
+
+% ================================================================== SECTION 6
+\section{Evaluation of the Explanation Pipeline (50 Holdout Observations)}
+\label{sec:eval}
+
+Fifty holdout applicants were sampled with \texttt{numpy.random.default\_rng(7)} (exceeding the 30-observation minimum in \S3 of the brief and matching the 50-observation summary in \S5), using LIME seed 42, 3,000 samples, and 6 features. Full records live in \texttt{outputs/explain\_eval.csv} and \texttt{outputs/explain\_eval\_summary.json}.
+
+\begin{table}[H]
+\centering
+\caption{Summary statistics across 50 randomly selected holdout applicants (log-odds scale).}
+\label{tab:eval}
+\small
+\begin{tabularx}{\linewidth}{@{}Y r r r r@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Metric} & \textbf{Mean} & \textbf{Median} & \textbf{Min} & \textbf{Max} \\
+  \midrule
+  LIME local weighted fidelity $R^2$ & \textbf{0.170} & 0.143 & 0.090 & 0.303 \\
+  SHAP absolute reconstruction error & \textbf{0.0000} & 0.0000 & 0.0000 & 0.0000 \\
+  Top-3 feature overlap (of 3) & \textbf{1.16} & 1.0 & 0.0 & 3.0 \\
+  Top-3 agreement (share) & 0.39 & 0.33 & 0.00 & 1.00 \\
+  Directional agreement on shared features & \textbf{0.99} & 1.00 & 0.50 & 1.00 \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item Full top-3 agreement occurred in \textbf{2 of 50 cases} (4.0\%); at least 2 of 3 shared in \textbf{30\%} of cases (15/50).
+  \item Directional agreement was \textbf{100\% in 40 of the 41 cases} with at least one shared feature (and 50\% in the remaining 1 case); the other 9 cases shared no top-3 feature.
+  \item Mean $|\text{LIME local prediction} - \text{black box at LIME's row}| = 0.65$ log-odds; mean imputation shift from LIME's median-filled row $= 0.29$ log-odds.
+\end{itemize}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{outputs/figures/fig8_explanation_eval.png}
+  \caption{Distribution of LIME local weighted fidelity $R^2$ and top-3 feature overlap across 50 random holdout applicants.}
+  \label{fig:eval}
+\end{figure}
+
+\subsection{Interpretation of Summary Results}
+\textbf{SHAP passes every sanity check.} Reconstruction is exact, the expected value is stable across applications, and attributions are deterministic.
+
+\textbf{LIME does not approximate this black box well.} A mean local $R^2$ of 0.17 indicates that the weighted linear surrogate (6 features chosen via forward selection from the 369 inputs and fitted with Ridge) captures only a sixth of the model's local log-odds variation. This is not a wrapper bug: explaining a \emph{known linear function} of the same features with the same explainer recovered $R^2 = 1.00$ and the exact top-3. The low fidelity stems from four properties of the problem:
+\begin{enumerate}[leftmargin=18pt, itemsep=2pt]
+  \item \textbf{369 correlated features:} Independent perturbations move external scores, their derived mean/min/product, and behavioural aggregates independently, creating synthetic neighbourhoods far from the data manifold.
+  \item \textbf{Non-linear interactions:} Depth-8 boosted trees capture interaction effects that a 6-feature additive fit cannot represent.
+  \item \textbf{Structural missingness:} Filling missing values for LIME shifts the evaluated point by 0.29 log-odds on average, whereas missingness itself is informative to LightGBM.
+  \item \textbf{Discretised continuous bins:} LIME explains quantile-bin indicators rather than continuous slopes, coarsening attributions relative to TreeSHAP.
+\end{enumerate}
+
+\textbf{Where both methods agree, they agree on direction.} Across the 41 cases with $\ge 1$ shared top-3 feature, 40 (97.6\%) had 100\% directional agreement (mean 0.99). Disagreement is primarily about \emph{which} correlated proxy receives credit, not whether risk rises or falls.
+
+\subsection{Representative Case Analysis}
+Table~\ref{tab:cases} summarises the three representative cases from \texttt{outputs/case\_analysis.md}.
+
+\begin{table}[H]
+\centering
+\caption{Three representative holdout cases from the 50-applicant evaluation.}
+\label{tab:cases}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}l l r r r r X@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Case} & \textbf{ID} & \textbf{$p$ (\%)} & \textbf{LIME $R^2$} & \textbf{Overlap} & \textbf{Dir.} & \textbf{LIME Top-3 vs.\ SHAP Top-3} \\
+  \midrule
+  1. High fidelity \& agreement & 141775 & 7.3\% & 0.274 & 3/3 & 100\% & Both: \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_3}, \feat{EXT\_SOURCE\_MIN} \\
+  2. Lowest fidelity & 146375 & 6.2\% & 0.090 & 1/3 & 100\% & LIME: \feat{DOCUMENTS\_PROVIDED}, \feat{OWN\_CAR\_AGE}, \feat{CODE\_GENDER}; SHAP: \texttt{\scriptsize BUREAU\_AMT\_CREDIT\_\allowbreak MAX\_OVERDUE\_SUM}, \feat{OWN\_CAR\_AGE}, \texttt{\scriptsize BUREAU\_AMT\_CREDIT\_\allowbreak MAX\_OVERDUE\_MEAN} \\
+  3. Substantial disagreement & 389502 & 1.3\% & 0.101 & 0/3 & n/a & LIME: \feat{OWN\_CAR\_AGE}, \feat{CODE\_GENDER}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}; SHAP: \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_1} \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}[leftmargin=16pt, itemsep=3pt]
+  \item \textbf{Case 1 --- High LIME fidelity with strong agreement (Applicant 141775):} Raw score $-2.546$ ($p = 7.3\%$), LIME $R^2 = 0.274$, top-3 overlap $3/3$, directional agreement $100\%$. Both methods rank \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_3}, and \feat{EXT\_SOURCE\_MIN} highest with identical signs. LIME's local prediction ($-2.528$) is $0.55$ log-odds from the black box at its imputed row ($-3.076$). Even in the strongest full-agreement case, $R^2$ peaks near the 0.30 ceiling.
+  \item \textbf{Case 2 --- Lowest LIME fidelity (Applicant 146375):} Raw score $-2.709$ ($p = 6.2\%$), LIME $R^2 = 0.090$, overlap $1/3$ (\feat{OWN\_CAR\_AGE}, same sign). LIME's local prediction ($-3.155$) is $0.24$ log-odds from the black box at its imputed row ($-2.910$). Because the local surrogate poorly represents the model surface here, LIME should not be presented as the applicant's adverse-action reasons; a deployed system should rely on SHAP.
+  \item \textbf{Case 3 --- Substantial disagreement (Applicant 389502):} Raw score $-4.343$ ($p = 1.3\%$), LIME $R^2 = 0.101$, overlap $0/3$ (directional agreement \texttt{n/a}). SHAP reconstruction is exact (error $0.0000$) and attributes the low risk to the three correlated external-score features, whereas LIME's weak neighbourhood fit (local prediction error $0.98$ log-odds) shifts weight onto unrelated proxies. Under multicollinearity, SHAP (``how much does this feature contribute given the others'') and LIME (``what sparse linear fit approximates this perturbed neighbourhood'') diverge.
+\end{itemize}
+
+\subsection{Seed Stability Check (Five Seeds, Applicant 389502)}
+Re-running LIME on applicant 389502 across seeds $\{0, 1, 2, 3, 4\}$ (3,000 samples each; Table~\ref{tab:seeds}, Figure~\ref{fig:seeds}) yields a narrow fidelity band ($R^2 \in [0.098, 0.113]$) while the top-3 feature list rotates across runs (top-3 overlap with seed 0: $1.00, 0.33, 0.67, 0.67, 0.67$; mean pairwise Jaccard \textbf{0.52}). \feat{CODE\_GENDER} persists across all five seeds, while the remaining two slots rotate among \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_MEAN}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, and \feat{CC\_CNT\_DRAWINGS\_ATM\_CURRENT\_MEAN}.
+
+\begin{table}[H]
+\centering
+\caption{Five-seed LIME stability check on applicant 389502 (\texttt{outputs/seed\_stability.json}).}
+\label{tab:seeds}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}c r r X@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Seed} & \textbf{LIME $R^2$} & \textbf{Local Pred.} & \textbf{Top-3 Features} \\
+  \midrule
+  0 & 0.111 & $-3.365$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_PROD}, \feat{CC\_CNT\_DRAWINGS\_ATM\_CURRENT\_MEAN} \\
+  1 & 0.098 & $-3.326$ & \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_MEAN} \\
+  2 & 0.113 & $-3.452$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_MEAN}, \feat{EXT\_SOURCE\_PROD} \\
+  3 & 0.106 & $-3.347$ & \feat{CODE\_GENDER}, \feat{INST\_LAST1Y\_DAYS\_LATE\_MEAN}, \feat{EXT\_SOURCE\_PROD} \\
+  4 & 0.112 & $-3.400$ & \feat{CODE\_GENDER}, \feat{EXT\_SOURCE\_PROD}, \feat{EXT\_SOURCE\_MEAN} \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\linewidth]{outputs/figures/fig9_seed_stability.png}
+  \caption{Seed stability for applicant 389502 across five LIME random seeds: fidelity remains near 0.11 while top-3 membership shifts (mean pairwise Jaccard 0.52).}
+  \label{fig:seeds}
+\end{figure}
+
+\textbf{Implication for practice.} TreeSHAP is exact and deterministic; LIME on this high-dimensional correlated feature space is neither. A regulated credit process should treat SHAP as the primary attribution, use LIME as a secondary cross-check, and suppress or flag LIME explanations whenever local $R^2$ falls below an acceptability threshold (here, always $<0.5$).
+
+\subsection{Fairness Observation}
+\label{sec:fairness}
+Gender (\feat{CODE\_GENDER}) is the black box's \textbf{3rd most important feature} by mean $|\text{SHAP}|$ and appears in LIME's top-3 for several applicants. In the separate 6-line scorecard study (which omits gender), 13.2\% of men vs.\ 8.9\% of women are still declined because correlated proxies carry part of the signal. Production credit deployment would require a formal disparate-impact audit; post-hoc explanations alone do not make a model fair.
+
+% ================================================================== SECTION 7
+\section{Application and Deployment}
+
+\subsection{Architecture and Basic MLOps}
+The pipeline strictly separates offline training/evaluation from online inference (Table~\ref{tab:arch}):
+\begin{table}[H]
+\centering
+\caption{End-to-end MLOps pipeline separation between offline training and live inference.}
+\label{tab:arch}
+\small
+\begin{tabularx}{\linewidth}{@{}l l Y@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Stage} & \textbf{Scripts} & \textbf{Artifacts \& Purpose} \\
+  \midrule
+  1. Feature Engineering & \texttt{01\_features.py}, \texttt{07\_eda.py} & Joins 7 Kaggle CSVs $\rightarrow$ \texttt{features.parquet} (307,507 $\times$ 369), EDA stats \& \texttt{fig6}. \\
+  2. Training \& Tuning & \texttt{02\_blackbox.py}, \texttt{08\_baselines.py} & Saves 5 LightGBM folds (\texttt{lgb\_fold0..4.txt}, 16\,MB), \texttt{tuning\_runs.csv}, \texttt{model\_comparison.csv}. \\
+  3. App Packaging & \texttt{10\_app\_data.py} & Exports 1,500-row LIME background (1.2\,MB), 200 holdout rows (0.37\,MB), and \texttt{app\_meta.json}. \\
+  4. Inference \& Eval & \texttt{explain\_lib.py}, \texttt{streamlit\_app.py}, \texttt{09\_eval.py} & Shared inference-only layer; live Streamlit app + 50-case evaluation (\texttt{explain\_eval.csv}). \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item \textbf{Inference only:} \texttt{streamlit\_app.py} loads \texttt{lgb\_fold*.txt} and \texttt{lime\_background.parquet}; it never calls \texttt{fit}. Model files are committed to the repository, so deployment requires no dataset download and no training.
+  \item \textbf{Deterministic, reproducible artifacts:} Split seed, LIME seed, sample sizes, and the 50 evaluation applicants are fixed in code. All experiment logs (\texttt{tuning\_runs.csv}, \texttt{model\_details.json}, \texttt{explain\_eval.csv}) are machine-readable CSV/JSON files.
+  \item \textbf{Pinned environment:} \texttt{requirements.txt} pins all 12 direct dependencies on Python 3.12 (key packages: \texttt{lightgbm==4.7.0}, \texttt{scikit-learn==1.7.2}, \texttt{xgboost==3.3.0}, \texttt{shap==0.52.0}, \texttt{lime==0.2.0.1}, \texttt{streamlit==1.52.2}, \texttt{pandas==2.3.3}).\par
+  \item \textbf{Data compliance:} \texttt{outputs/blackbox\_preds.parquet} is git-ignored because it contains Kaggle labels; \texttt{02\_blackbox.py} regenerates it locally.
+\end{itemize}
+
+\subsection{Application Interface}
+\texttt{streamlit\_app.py} accepts a single observation---either selected from 200 held-out applicants (ordered highest risk first) or entered manually with full input validation (positive income/loan/payment/goods, payment $\le$ loan, job tenure $\le$ age $- 16$, loan-to-goods $\le 1.6$, external scores in $[0, 1]$, and missing-history checkboxes for bureau debt ratio and days late). For every valid observation, the app displays:
+\begin{enumerate}[leftmargin=18pt, itemsep=2pt]
+  \item \textbf{Prediction:} $P(\text{default})$, $P(\text{repay})$, Approve/Decline decision at the 10\% policy cut-off ($p = 19.1\%$), and raw log-odds score, plus an expandable \textbf{Applicant profile} showing actual input values.
+  \item \textbf{LIME \& SHAP diagnostics:} Both tables on the log-odds scale (LIME local weighted $R^2$, black-box output at LIME's row, local surrogate output, and absolute difference; SHAP expected value, reconstructed output, black-box output, and absolute error).
+  \item \textbf{Visualizations:} Side-by-side SHAP and LIME bar charts on the same log-odds axis with actual feature values/bin rules and signed weights.
+  \item \textbf{Agreement \& Plain-language interpretation:} Unclipped top-3 and directional agreement cards, shared-feature pills, top-3 comparison table, a non-technical summary paragraph, and an expanded limitations list.
+\end{enumerate}
+
+\subsection{Deployment and Challenges Resolved}
+The application is deployed live on \textbf{Streamlit Community Cloud} (free tier, Python 3.12) at \url{https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/} and verified locally via Streamlit's headless \texttt{AppTest} across both input paths. Table~\ref{tab:challenges} summarises the key deployment challenges and resolutions.
+
+\begin{table}[H]
+\centering
+\caption{Significant deployment and engineering challenges and how they were resolved.}
+\label{tab:challenges}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{0.38\linewidth} X@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Challenge} & \textbf{Resolution} \\
+  \midrule
+  LIME crashes on missing values (\texttt{int(NaN)} inside \texttt{lime\_tabular}) while every applicant has missing data & Fill missing values with dev medians/modes for LIME only; report the black-box output at that imputed row and measure the shift (mean 0.29 log-odds). \\
+  SHAP and LIME initially used different scales (log-odds vs.\ probability), making agreement ill-defined & Switched LIME to \texttt{mode="regression"} on raw log-odds; probabilities are displayed as a separate labelled sigmoid transform. \\
+  LightGBM rejects integer-coded categorical frames (\texttt{categorical\_feature do not match}) & Reconstruct pandas \texttt{category} dtypes from saved category levels in \texttt{app\_meta.json} before every prediction. \\
+  2.7\,GB raw Kaggle dataset cannot be shipped to a free cloud host & Commit only 16\,MB of saved boosters, 1.2\,MB feature-only LIME background, and 200 holdout rows. \\
+  Streamlit reruns the script on every widget interaction & Cache models/explainer with \texttt{@st.cache\_resource} and per-applicant explanations with \texttt{@st.cache\_data}. \\
+  Inference must never retrain any model & All fitting lives in offline scripts (\texttt{01}/\texttt{02}/\texttt{08}); the app exclusively loads saved artifacts. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+% ================================================================== SECTION 8
+\section{Limitations}
+
+\begin{enumerate}[leftmargin=18pt, itemsep=2pt]
+  \item \textbf{Fidelity $\neq$ truth:} Both methods explain the LightGBM model, not causal real-world repayment behaviour.
+  \item \textbf{Low LIME fidelity and partial seed stability:} Mean $R^2 = 0.17$ (max 0.30) and seed Jaccard 0.52 mean LIME reasons are indicative rather than evidentiary here.
+  \item \textbf{Correlated attributions in SHAP:} TreeSHAP splits credit across correlated features (external scores, derived ratios), so rankings are specific to this feature representation.
+  \item \textbf{Partly circular explanations:} The strongest drivers are external bureau scores with undisclosed formulas, limiting actionable recourse.
+  \item \textbf{LIME imputation shift:} Median imputation for LIME moves the evaluated point by 0.29 log-odds on average.
+  \item \textbf{Single holdout split:} Model comparisons use one 20\% holdout split (tuning CV std is reported instead of repeated-split intervals).
+  \item \textbf{Fairness out of scope:} Gender is a top-3 driver; we flag the disparity but do not implement fairness mitigation.
+  \item \textbf{Single portfolio:} Thresholds and the 10\% policy cut-off reflect one lender's historical portfolio and require recalibration elsewhere.
+\end{enumerate}
+
+% ================================================================== SECTION 9
+\section{Links, Team Contributions, and AI-Tool Declaration}
+
+\textbf{Links}
+\begin{itemize}[leftmargin=16pt, itemsep=2pt]
+  \item \textbf{Deployed application:} \url{https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/}
+  \item \textbf{GitHub repository:} \url{https://github.com/ShariqueBaig/xai-credit-surrogate}
+  \item \textbf{Narrative project site (complementary global-surrogate study):} \url{https://shariquebaig.github.io/xai-credit-surrogate/}
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Individual contributions of team members.}
+\label{tab:contrib}
+\small
+\begin{tabularx}{\linewidth}{@{}p{0.25\linewidth} X@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Member} & \textbf{Contribution} \\
+  \midrule
+  Muhammad Sharique Baig (28369) & Multi-table data engineering \& feature pipeline (\texttt{01\_features.py}), exploratory data analysis (\texttt{07\_eda.py}), LightGBM 5-fold black-box model (\texttt{02\_blackbox.py}), global surrogate study \& interactive site (\texttt{03\_surrogate.py}--\texttt{06\_web\_extras.py}, \texttt{site/}), repository \& MLOps packaging (\texttt{requirements.txt}, deployment setup), and report sections on problem framing, dataset/preprocessing, modeling, and deployment. \\
+  Maira Aijaz (28552) & Baseline and hyperparameter tuning experiments across Logistic Regression, Random Forest, XGBoost, and LightGBM (\texttt{08\_baselines.py}), shared inference and LIME/SHAP explainability layer (\texttt{explain\_lib.py}, \texttt{10\_app\_data.py}), Streamlit web application \& input validation (\texttt{streamlit\_app.py}), 50-observation explanation evaluation, 3-case analysis \& 5-seed stability study (\texttt{09\_eval.py}), and report sections on model comparison, explainability methodology, evaluation findings, and limitations. \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Declaration of AI tools.} AI coding assistants (Claude, Freebuff, and Antigravity) were used for code scaffolding, debugging, UI polish, and report typesetting. Every experimental number in this report was produced by the scripts in \texttt{src/} and stored in \texttt{outputs/}; all team members have reviewed the implementation, results, and explanations and can defend them.
+
+% ================================================================== APPENDICES
+\appendix
+\section{Reproducing the Pipeline}
+\begin{lstlisting}[language=bash]
+# 1. Download data (accept competition rules on Kaggle first)
+kaggle competitions download -c home-credit-default-risk -p D:/data/home-credit
+#    Unzip, then set DATA_DIR in src/config.py
+
+# 2. Run scripts from src/
+python 01_features.py     # 7 tables -> features.parquet (369 features)      ~3 min
+python 02_blackbox.py     # LightGBM 5-fold, holdout AUC 0.7948               ~11 min
+python 03_surrogate.py    # Global surrogate study (complementary site)       ~15 min
+python 04_explain.py      # SHAP study, figures fig1-fig5                     ~10 min
+python 05_web_data.py     # LIME for site + site data                         ~30 min
+python 06_web_extras.py   # Extra site data
+python 07_eda.py          # EDA summary + fig6                                ~1 min
+python 08_baselines.py    # Tuning + Logistic/RF/XGB/LGBM comparison, fig7    ~20 min
+python 10_app_data.py     # App artifacts (LIME background, holdout sample)   ~1 min
+python 09_eval.py         # 50-case evaluation, 3 cases, 5-seed stability     ~5 min
+
+# 3. Run the web application locally
+pip install -r requirements.txt
+streamlit run streamlit_app.py
+\end{lstlisting}
+
+\section{Artifact Index}
+\begin{table}[H]
+\centering
+\caption{Mapping of assignment requirements to repository output files.}
+\label{tab:artifacts}
+\small
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+  \toprule
+  \rowcolor{SurfaceLight}
+  \textbf{Requirement} & \textbf{Repository File(s)} \\
+  \midrule
+  EDA & \texttt{outputs/eda\_summary.json}, \texttt{outputs/figures/fig6\_eda.png} \\
+  Hyperparameter experiments & \texttt{outputs/tuning\_runs.csv}, \texttt{outputs/model\_details.json} \\
+  Model comparison & \texttt{outputs/model\_comparison.csv}, \texttt{outputs/figures/fig7\_model\_comparison.png} \\
+  50-observation statistics & \texttt{outputs/explain\_eval.csv}, \texttt{outputs/explain\_eval\_summary.json}, \texttt{outputs/figures/fig8\_explanation\_eval.png} \\
+  Three representative cases & \texttt{outputs/case\_analysis.md} \\
+  Five-seed stability & \texttt{outputs/seed\_stability.json}, \texttt{outputs/figures/fig9\_seed\_stability.png} \\
+  Live LIME/SHAP diagnostics & \texttt{streamlit\_app.py} (and \url{https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/}) \\
+  Global surrogate study (extra) & \texttt{RESULTS.md}, \texttt{outputs/surrogate\_curve.csv}, \texttt{site/} \\
+  \bottomrule
+\end{tabularx}
+\end{table}
+
+\end{document}

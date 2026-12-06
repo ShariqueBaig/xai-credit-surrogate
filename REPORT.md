@@ -413,9 +413,7 @@ scores recomputes their mean/min/std/product; setting income/credit/payment reco
 
 **Streamlit Community Cloud (free tier).** Push the repository, then
 share.streamlit.io → *New app* → repository `ShariqueBaig/xai-credit-surrogate`, branch `main`,
-main file `streamlit_app.py` → *Deploy*. `requirements.txt` is used automatically; the committed
-model artifacts mean no other setup is needed. The resulting URL replaces the placeholder at the
-top of this report.
+main file `streamlit_app.py` → *Deploy*. `requirements.txt` is used automatically; the committed model artifacts mean no other setup is needed. The live application is deployed at https://xai-credit-surrogate-dbqgu37k7wkshy4xdzww3s.streamlit.app/.
 
 **Local run:** `pip install -r requirements.txt && streamlit run streamlit_app.py` (verified on
 Streamlit 1.52.2, Windows, Python 3.12; the headless test executes both the picker and the
