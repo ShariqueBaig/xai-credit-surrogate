@@ -1,0 +1,5 @@
+model,holdout_auc,holdout_logloss,holdout_brier,recall_at_10pct,precision_at_10pct,train_seconds,size
+Logistic regression (interpretable baseline),0.77432,0.24121,0.06675,0.3559,0.2873,11.3,492 coefficients
+Random Forest,0.76683,0.24462,0.06746,0.3511,0.2834,237.3,"250 trees, 1845506 nodes"
+XGBoost,0.79266,0.2344,0.06513,0.3883,0.3135,114.4,700 trees
+LightGBM (deployed black box),0.79477,0.2337,0.06497,0.3905,0.3153,686.0,4441 trees across 5 folds

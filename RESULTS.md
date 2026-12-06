@@ -4,6 +4,10 @@ All numbers are on the **20% holdout** (61,502 applicants never used for trainin
 Sources: `outputs/blackbox_metrics.json`, `outputs/surrogate_curve.csv`, `outputs/scorecard_6_base.json`,
 `outputs/explain_summary.json`, `outputs/local_explanations.md`, figures in `outputs/figures/`.
 
+> Part I below is the global-surrogate study shown on the project site. Part II (after
+> "assignment deliverables") holds the Project 2 material: model comparison with tuning, the
+> deployed LIME/SHAP app, and the 50-observation explanation evaluation. Report: `REPORT.md`.
+
 ## 1. The black box
 LightGBM on **369 features** built from 7 tables (application, credit bureau, bureau monthly balances,
 previous applications, POS loans, installment payments, credit cards); 307,507 applicants, 8.07% defaulted.
@@ -110,3 +114,83 @@ Missing values filled with dev-set medians for LIME only.
 - The root of the tree shows 4.9% average risk vs. the 8.1% default rate because the tree averages log-odds;
   rankings, not calibrated probabilities, are what the surrogate is judged on.
 - Single holdout split and one black-box configuration; no repeated-seed confidence intervals yet.
+
+---
+
+# Part II: assignment deliverables (deployed app, model comparison, LIME/SHAP evaluation)
+
+The sections above document the global-surrogate study shown on the project site. Sections 6-8
+below are the graded Project 2 deliverables: model comparison with tuning, the LIME/SHAP
+application, and the 50-observation evaluation of the explanation pipeline. The full narrative is
+in `REPORT.md`.
+
+## 6. Model comparison and hyperparameter experiments
+
+Protocol: 15 candidates, stratified 3-fold CV on a 40,000-row sample of the **dev** set only; best
+config refit on all 246,005 dev rows; one scoring on the 61,502 holdout. Records:
+`outputs/tuning_runs.csv`, `outputs/model_details.json`, `outputs/model_comparison.csv`.
+
+Best CV AUC per family: logistic (C=0.01) **0.7602 ± 0.0070**, Random Forest (leaf 20) 0.7564 ±
+0.0169, XGBoost (depth 5, min-child-weight 10) **0.7720 ± 0.0098**, LightGBM (31 leaves, colsample
+0.3) 0.7670 ± 0.0092.
+
+| Model | AUC | Log-loss | Brier | Recall @10% | Precision @10% | Train s | Size |
+|---|---|---|---|---|---|---|---|
+| Logistic regression | 0.7743 | 0.2412 | 0.0668 | 35.6% | 28.7% | 11 | 492 coefficients |
+| Random Forest | 0.7668 | 0.2446 | 0.0675 | 35.1% | 28.3% | 237 | 250 trees, 1.85M nodes |
+| XGBoost | 0.7927 | 0.2344 | 0.0651 | 38.8% | 31.4% | 114 | 700 trees |
+| **LightGBM (deployed)** | **0.7948** | **0.2337** | **0.0650** | **39.1%** | **31.5%** | 686 | 4,441 trees (5 folds) |
+
+Reading: the black box buys **+0.0205 AUC** and **+3.5 pp recall** at the 10% policy over a full
+logistic regression (a 9.1% reduction in ranking error), which justifies losing built-in
+interpretability. Random Forest never beats logistic regression here (its `sqrt` feature sampling
+is too weak for 369 correlated inputs). XGBoost is within 0.0021 AUC at 6x less training time, so
+the choice of LightGBM rests on the last 0.002 AUC plus native NaN handling and exact TreeSHAP.
+
+## 7. Explanation pipeline on 50 random holdout observations
+
+Scale: the black box's **log-odds** for both methods. LIME is run in `mode="regression"` with
+3,000 samples, 6 displayed features, seed 42; SHAP is exact TreeSHAP averaged over the 5 folds.
+Per-row results `outputs/explain_eval.csv`; statistics `outputs/explain_eval_summary.json`.
+
+| Metric | Mean | Median | Min | Max |
+|---|---|---|---|---|
+| LIME local weighted fidelity R² | 0.170 | 0.143 | 0.090 | 0.303 |
+| SHAP absolute reconstruction error | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+| Top-3 overlap (of 3) | 1.16 | 1.0 | 0.0 | 3.0 |
+| Directional agreement (shared) | 0.99 | 1.00 | 0.50 | 1.00 |
+
+- Full top-3 agreement in 2/50 cases; at least 2/3 in 30% (15/50); directional agreement was 100%
+  in 40 of 41 cases with at least one shared feature and 50% in 1 case (the other 9 shared nothing,
+  so it is undefined).
+- Mean |LIME local prediction - black box| = 0.65 log-odds; mean shift caused by LIME's
+  median-imputed row = 0.29 log-odds.
+- LIME's fidelity is genuinely low, not a wrapper bug: explaining a known linear function with the
+  same explainer gives R² = 1.00 and the correct top-3.
+
+Fig 8: `outputs/figures/fig8_explanation_eval.png`.
+
+### 7a. Cases and seed stability
+
+`outputs/case_analysis.md` contains the three required cases: applicant 141775 (LIME R² 0.274,
+top-3 3/3, all directions agree), applicant 146375 (lowest fidelity, R² 0.090, 1/3 overlap), and
+applicant 389502 (0/3 overlap, LIME names `OWN_CAR_AGE`/`CODE_GENDER`/`INST_LAST1Y_DAYS_LATE_MEAN`
+while SHAP names `EXT_SOURCE_MEAN`/`EXT_SOURCE_PROD`/`EXT_SOURCE_1`).
+
+Five-seed check on applicant 389502 (`outputs/seed_stability.json`): fidelity 0.098-0.113, top-3
+overlap with seed 0 of 1.00/0.33/0.67/0.67/0.67, mean pairwise Jaccard **0.52**. `CODE_GENDER`
+persists across all five seeds; the other two slots rotate. Fig 9: `outputs/figures/fig9_seed_stability.png`.
+
+## 8. Application and MLOps
+
+`streamlit_app.py` loads `outputs/models/lgb_fold*.txt` (16 MB) and
+`outputs/lime_background.parquet` (1.2 MB, features only) and never retrains. It accepts either one
+of 200 held-out applicants or a hand-entered applicant (validated: positive amounts, payment <=
+loan, tenure <= working age, external scores in [0,1]), and shows probability + decision, LIME
+diagnostics (weighted R², black box at LIME's row, local prediction, absolute difference), SHAP
+diagnostics (baseline, reconstructed output, absolute error, scale), both charts, top-3 and
+directional agreement, a plain-language paragraph and the limitations list.
+
+Reproduction order, pinned dependencies (`requirements.txt`) and the Streamlit Community Cloud
+deployment steps are in `README.md`. The app was verified headlessly with Streamlit's `AppTest`
+(both input paths run without exceptions).

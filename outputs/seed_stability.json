@@ -1,0 +1,75 @@
+{
+  "applicant": 389502,
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "num_samples": 3000,
+  "runs": [
+    {
+      "seed": 0,
+      "lime_fidelity_r2": 0.1107,
+      "lime_local_pred": -3.3651,
+      "top3": [
+        "CODE_GENDER",
+        "EXT_SOURCE_PROD",
+        "CC_CNT_DRAWINGS_ATM_CURRENT_MEAN"
+      ]
+    },
+    {
+      "seed": 1,
+      "lime_fidelity_r2": 0.0978,
+      "lime_local_pred": -3.3264,
+      "top3": [
+        "INST_LAST1Y_DAYS_LATE_MEAN",
+        "CODE_GENDER",
+        "EXT_SOURCE_MEAN"
+      ]
+    },
+    {
+      "seed": 2,
+      "lime_fidelity_r2": 0.1128,
+      "lime_local_pred": -3.4521,
+      "top3": [
+        "CODE_GENDER",
+        "EXT_SOURCE_MEAN",
+        "EXT_SOURCE_PROD"
+      ]
+    },
+    {
+      "seed": 3,
+      "lime_fidelity_r2": 0.1058,
+      "lime_local_pred": -3.3473,
+      "top3": [
+        "CODE_GENDER",
+        "INST_LAST1Y_DAYS_LATE_MEAN",
+        "EXT_SOURCE_PROD"
+      ]
+    },
+    {
+      "seed": 4,
+      "lime_fidelity_r2": 0.1119,
+      "lime_local_pred": -3.4,
+      "top3": [
+        "CODE_GENDER",
+        "EXT_SOURCE_PROD",
+        "EXT_SOURCE_MEAN"
+      ]
+    }
+  ],
+  "top3_overlap_with_seed0": [
+    1.0,
+    0.3333,
+    0.6667,
+    0.6667,
+    0.6667
+  ],
+  "mean_pairwise_jaccard": 0.52,
+  "fidelity_range": [
+    0.0978,
+    0.1128
+  ]
+}

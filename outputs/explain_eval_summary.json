@@ -1,0 +1,50 @@
+{
+  "n_observations": 50,
+  "sample_seed": 7,
+  "lime_seed": 42,
+  "lime_num_samples": 3000,
+  "lime_num_features": 6,
+  "scale": "log-odds (raw score of the averaged 5-fold LightGBM); probabilities shown separately",
+  "lime_fidelity_r2": {
+    "mean": 0.1702,
+    "median": 0.143,
+    "min": 0.0902,
+    "max": 0.3033
+  },
+  "shap_abs_error": {
+    "mean": 0.0,
+    "median": 0.0,
+    "min": 0.0,
+    "max": 0.0
+  },
+  "top3_overlap": {
+    "mean": 1.16,
+    "median": 1.0,
+    "min": 0.0,
+    "max": 3.0
+  },
+  "top3_agreement": {
+    "mean": 0.3867,
+    "median": 0.3333,
+    "min": 0.0,
+    "max": 1.0
+  },
+  "directional_agreement": {
+    "mean": 0.9878,
+    "median": 1.0,
+    "min": 0.5,
+    "max": 1.0
+  },
+  "share_top3_all3": 0.04,
+  "share_top3_at_least2": 0.3,
+  "share_directional_all": 0.8,
+  "share_lime_fidelity_ge_0.5": 0.0,
+  "mean_abs_lime_minus_bb": 0.6479,
+  "share_lime_needed_imputation": 1.0,
+  "lime_imputation_shift": {
+    "mean": 0.291,
+    "median": 0.2105,
+    "min": 0.0014,
+    "max": 1.1658
+  }
+}

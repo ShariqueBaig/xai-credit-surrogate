@@ -1,0 +1,90 @@
+{
+  "logistic": {
+    "params": {
+      "C": 0.01
+    },
+    "n_features_in": 492,
+    "n_coefficients": 493,
+    "train_seconds": 11.3
+  },
+  "random_forest": {
+    "params": {
+      "max_depth": null,
+      "max_features": "sqrt",
+      "min_samples_leaf": 20,
+      "n_estimators": 150
+    },
+    "n_estimators": 250,
+    "nodes": 1845506,
+    "train_seconds": 237.3
+  },
+  "xgboost": {
+    "params": {
+      "max_depth": 5,
+      "min_child_weight": 10
+    },
+    "n_estimators": 700,
+    "train_seconds": 114.4
+  },
+  "lightgbm": {
+    "params": {
+      "objective": "binary",
+      "learning_rate": 0.03,
+      "max_depth": 8,
+      "min_child_samples": 80,
+      "subsample": 0.85,
+      "subsample_freq": 1,
+      "reg_alpha": 0.05,
+      "reg_lambda": 0.1,
+      "min_split_gain": 0.02,
+      "n_jobs": -1,
+      "random_state": 42,
+      "verbose": -1
+    },
+    "n_trees": 4441,
+    "train_seconds": 686.0,
+    "note": "5-fold boosters from 02_blackbox.py, reused unchanged",
+    "num_leaves": 32,
+    "colsample_bytree": 0.3,
+    "early_stopping_rounds": 200,
+    "oof_cv_auc": 0.79171,
+    "fold_auc": [
+      0.79006,
+      0.793,
+      0.7931,
+      0.79116,
+      0.79132
+    ]
+  },
+  "summary": {
+    "logistic_holdout_auc": 0.77432,
+    "best_black_box": "LightGBM (deployed black box)",
+    "best_black_box_auc": 0.79477,
+    "auc_gain_over_logistic": 0.02045,
+    "lift_over_logistic_pct": 7.5,
+    "tuning_candidates": 15,
+    "tuning_protocol": "3-fold CV on 40,000 dev rows; holdout untouched",
+    "best_params": {
+      "lightgbm": {
+        "colsample_bytree": 0.3,
+        "num_leaves": 31
+      },
+      "logistic": {
+        "C": 0.01
+      },
+      "random_forest": {
+        "max_depth": null,
+        "max_features": "sqrt",
+        "min_samples_leaf": 20,
+        "n_estimators": 150
+      },
+      "xgboost": {
+        "max_depth": 5,
+        "min_child_weight": 10
+      }
+    },
+    "deployed_model": "LightGBM",
+    "deployed_reason": "chosen in 02_blackbox.py: best CV AUC per unit of compute, native NaN handling, and exact TreeSHAP support for the explanation layer",
+    "total_runtime_s": 400
+  }
+}

@@ -2,6 +2,12 @@ __pycache__/
 *.pyc
 .claude/
 
+# local run logs (reproducible; not results)
+outputs/logs/
+
 # Holds the real default label for all 307,507 Kaggle applicants: Kaggle's competition rules
 # do not allow redistributing the data. Regenerate it with src/02_blackbox.py.
 outputs/blackbox_preds.parquet
+
+# Assignment prompt PDF (local reference only)
+Project 2 - MLOps and ExplainableML.pdf

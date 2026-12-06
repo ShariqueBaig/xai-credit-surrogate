@@ -36,13 +36,23 @@
 ```
 XAI Assignment/
   AGENTS.md            <- this file (CLAUDE.md just imports it)
+  REPORT.md            <- full Project 2 report (model comparison, app, 50-case evaluation)
+  requirements.txt     <- pinned dependencies (Python 3.12)
+  streamlit_app.py     <- the deployed app (inference only; loads saved artifacts)
   src/
     config.py          paths, seed=42, holdout 20%, 5 folds
     01_features.py     7 tables -> PROCESSED_DIR/features.parquet (one row per applicant, with TARGET)
     02_blackbox.py     LightGBM 5-fold -> outputs/blackbox_preds.parquet, blackbox_metrics.json, models/lgb_fold*.txt
     03_surrogate.py    trees + scorecards -> outputs/surrogate_curve.csv, scorecard_6.csv, surrogate_tree_depth3.txt, models/surrogates.pkl
     04_explain.py      TreeSHAP + figures + local explanations -> outputs/figures/fig1..fig5, shap_importance.csv, local_explanations.md, explain_summary.json
-  outputs/             small results (figures, csv, models)
+    05_web_data.py     LIME for the site + outputs/web/data.json
+    06_web_extras.py   trade-off, calibration, gender data for the site
+    07_eda.py          EDA summary + fig6_eda.png
+    08_baselines.py    tuning log + logistic/RF/XGB/LightGBM comparison, fig7 (use --skip-tuning to reuse the log)
+    09_eval.py         50-observation LIME/SHAP evaluation, 3 cases, 5-seed stability (fig8, fig9)
+    10_app_data.py     app artifacts: lime_background.parquet, app_holdout.parquet, app_meta.json
+    explain_lib.py     shared inference/explanation layer (used by 09_eval.py and streamlit_app.py)
+  outputs/             small results (figures, csv, models, evaluation records, logs)
 ```
 - **Raw data is OUTSIDE OneDrive**: `D:\data\home-credit\` (2.7 GB CSVs) and `D:\data\home-credit\processed\`.
   On a new machine / Colab / Kaggle: change `DATA_DIR` in `src/config.py`
@@ -120,12 +130,29 @@ XAI Assignment/
 - [ ] Optional next: repeated seeds for confidence intervals; "fairness" variant without CODE_GENDER;
       then the neural-net version (PTB-XL ECG) if the student wants it.
 
+- [x] **Project 2 deliverables** (2026-11-29): EDA (`07_eda.py`, fig6); 15-candidate tuning log and
+      four-model comparison (`08_baselines.py`, fig7): logistic 0.7743, RF 0.7668, XGB 0.7927,
+      LightGBM 0.7948 holdout AUC; app artifacts (`10_app_data.py`); shared `explain_lib.py`;
+      `streamlit_app.py` (LIME and SHAP both on log-odds, LIME fidelity, SHAP baseline/reconstruction/
+      error, top-3 and directional agreement, plain language, limitations); 50-case evaluation
+      (`09_eval.py`, fig8/fig9) + `case_analysis.md`. `REPORT.md` + README + requirements written.
+      App run headlessly with Streamlit AppTest: both input paths, no exceptions.
+- [ ] **Deploy the app to Streamlit Community Cloud** (needs the student's GitHub login):
+      share.streamlit.io -> New app -> repo ShariqueBaig/xai-credit-surrogate, branch main,
+      file streamlit_app.py -> Deploy. Then paste the URL into REPORT.md and README.md.
+- [ ] Fill team names / roll numbers / contribution split in REPORT.md §9, export to PDF, submit.
+
 ### Key results (holdout)
 - Black box AUC 0.7948. 6-feature printed scorecard: fidelity R² 0.667, rank corr 0.812, decline overlap 59.3%,
   AUC 0.743. Depth-3 tree: R² 0.538, overlap 49.6%, AUC 0.715.
 - Surrogate trees beat same-size trees trained on true labels at every depth; scorecards ~equal.
 - CODE_GENDER is #3 by black-box mean |SHAP| but absent from the 6-feature card (main "surrogate hides it" finding).
 - Top-10 features hold only 29% of total |SHAP|; 6 card features ~18% -> long tail limits fidelity.
+- Model comparison (2026-11-29): logistic 0.7743 / RF 0.7668 / XGBoost 0.7927 / LightGBM 0.7948.
+  Black box buys +0.0205 AUC and +3.5 pp recall at the 10% policy; RF never beats logistic.
+- 50-case explanation evaluation (log-odds): LIME fidelity R² 0.170 mean (0.090-0.303), SHAP
+  reconstruction error exactly 0; top-3 overlap 1.16/3 (full 3/3 in 2 cases); directional agreement
+  98.8% across shared cases (100% in 40/41). LIME 5-seed mean pairwise Jaccard 0.52.
 
 ## 7. Run log
 | ID | Date | What | Result |
@@ -134,6 +161,10 @@ XAI Assignment/
 | R02 | 2026-11-26 | `01_features.py` | (307507, 371) parquet incl. ID+TARGET; default rate 8.073% |
 | R03 | 2026-11-26 | `02_blackbox.py` LightGBM lr 0.03, 32 leaves, colsample 0.3, early stop 200 | fold AUC 0.7901/0.7930/0.7931/0.7912/0.7913; OOF 0.79171; holdout 0.79477; iters 685-1187 |
 | R04 | 2026-11-26 | `03_surrogate.py` (432 surrogate inputs after one-hot) | see `outputs/surrogate_curve.csv`; 6-card features: EXT_SOURCE_MEAN, BUREAU_DEBT_TO_CREDIT_MAX, CREDIT_TO_GOODS, INST_LAST1Y_DAYS_LATE_MAX, DAYS_EMPLOYED, NAME_EDUCATION_TYPE=Higher education; base 484 pts |
+| R09 | 2026-11-29 | `07_eda.py` | 307,511 rows, 369 features, 8.07% default; 108 features >50% missing; fig6 written |
+| R10 | 2026-11-29 | `08_baselines.py` (15 candidates) | holdout: logistic 0.77432, RF 0.76683, XGB 0.79266, LGBM 0.79477; fig7; tuning log R²... see `outputs/tuning_runs.csv` |
+| R11 | 2026-11-29 | `10_app_data.py`, `explain_lib.py`, `streamlit_app.py` | LIME background 1,500 rows (2.2 MB), 200 holdout rows, form metadata; AppTest clean on both input paths |
+| R12 | 2026-11-29 | `09_eval.py` (30 obs, seed 7) | LIME R² 0.173 (0.093-0.304), SHAP err 0.0000, top3 1.2/3, directional 100% of shared; 5-seed Jaccard 0.54; cases in `outputs/case_analysis.md` |
 | R08 | 2026-11-26 | `06_web_extras.py` + site v2 | gender: default F 7.0% / M 10.1%; bb declines F 7.6% / M 14.6%; card declines F 8.9% / M 13.2%; mean SHAP F -0.08 / M +0.15 |
 | R07 | 2026-11-26 | `05_web_data.py`: LIME (160 apps x 2 seeds), PD surfaces 22x22, site data | LIME-SHAP 2.7/5, LIME stability 3.9/5; first JSON had NaN (fixed helper `r()`, cleaned file); site published |
 | R06 | 2026-11-26 | Report written as Claude Doc from RESULTS.md | link in Current status |

@@ -1,0 +1,230 @@
+{
+  "n_applicants": 307511,
+  "n_raw_columns": 122,
+  "n_engineered_features": 369,
+  "default_rate": 0.08073,
+  "n_defaults": 24825,
+  "n_rows_dropped_gender_xna": 4,
+  "top_missing_features": [
+    {
+      "feature": "PREV_DAYS_FIRST_DRAWING_MAX",
+      "share_missing": 0.8265
+    },
+    {
+      "feature": "PREV_DAYS_FIRST_DRAWING_MIN",
+      "share_missing": 0.8265
+    },
+    {
+      "feature": "PREV_DAYS_FIRST_DRAWING_MEAN",
+      "share_missing": 0.8265
+    },
+    {
+      "feature": "CC_AMT_PAYMENT_CURRENT_MEAN",
+      "share_missing": 0.8014
+    },
+    {
+      "feature": "CC_AMT_PAYMENT_CURRENT_MAX",
+      "share_missing": 0.8014
+    },
+    {
+      "feature": "CC_AMT_DRAWINGS_OTHER_CURRENT_MEAN",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_AMT_DRAWINGS_OTHER_CURRENT_MAX",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_AMT_DRAWINGS_ATM_CURRENT_MEAN",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_AMT_DRAWINGS_ATM_CURRENT_MAX",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_AMT_DRAWINGS_POS_CURRENT_MAX",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_CNT_DRAWINGS_ATM_CURRENT_MAX",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_CNT_DRAWINGS_ATM_CURRENT_MEAN",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_AMT_DRAWINGS_POS_CURRENT_MEAN",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_CNT_DRAWINGS_OTHER_CURRENT_MAX",
+      "share_missing": 0.8012
+    },
+    {
+      "feature": "CC_CNT_DRAWINGS_POS_CURRENT_MAX",
+      "share_missing": 0.8012
+    }
+  ],
+  "features_over_50pct_missing": 108,
+  "mean_feature_missingness": 0.2688,
+  "key_numeric": {
+    "EXT_SOURCE_2": {
+      "median_repaid": 0.5739,
+      "median_defaulted": 0.4404
+    },
+    "EXT_SOURCE_3": {
+      "median_repaid": 0.546,
+      "median_defaulted": 0.3791
+    },
+    "AMT_CREDIT": {
+      "median_repaid": 517788.0,
+      "median_defaulted": 497520.0
+    },
+    "AMT_INCOME_TOTAL": {
+      "median_repaid": 148500.0,
+      "median_defaulted": 135000.0
+    },
+    "DAYS_BIRTH": {
+      "median_repaid": -15877.0,
+      "median_defaulted": -14282.0
+    },
+    "AMT_ANNUITY": {
+      "median_repaid": 24876.0,
+      "median_defaulted": 25263.0
+    }
+  },
+  "default_by_CODE_GENDER": {
+    "F": {
+      "rate": 0.07,
+      "n": 202448
+    },
+    "M": {
+      "rate": 0.1014,
+      "n": 105059
+    },
+    "XNA": {
+      "rate": 0.0,
+      "n": 4
+    }
+  },
+  "default_by_NAME_EDUCATION_TYPE": {
+    "Academic degree": {
+      "rate": 0.0183,
+      "n": 164
+    },
+    "Higher education": {
+      "rate": 0.0536,
+      "n": 74863
+    },
+    "Incomplete higher": {
+      "rate": 0.0848,
+      "n": 10277
+    },
+    "Lower secondary": {
+      "rate": 0.1093,
+      "n": 3816
+    },
+    "Secondary / secondary special": {
+      "rate": 0.0894,
+      "n": 218391
+    }
+  },
+  "default_by_NAME_INCOME_TYPE": {
+    "Businessman": {
+      "rate": 0.0,
+      "n": 10
+    },
+    "Commercial associate": {
+      "rate": 0.0748,
+      "n": 71617
+    },
+    "Maternity leave": {
+      "rate": 0.4,
+      "n": 5
+    },
+    "Pensioner": {
+      "rate": 0.0539,
+      "n": 55362
+    },
+    "State servant": {
+      "rate": 0.0575,
+      "n": 21703
+    },
+    "Student": {
+      "rate": 0.0,
+      "n": 18
+    },
+    "Unemployed": {
+      "rate": 0.3636,
+      "n": 22
+    },
+    "Working": {
+      "rate": 0.0959,
+      "n": 158774
+    }
+  },
+  "top_spearman_with_target": [
+    {
+      "feature": "EXT_SOURCE_3",
+      "abs_spearman": 0.1618
+    },
+    {
+      "feature": "EXT_SOURCE_1",
+      "abs_spearman": 0.1551
+    },
+    {
+      "feature": "EXT_SOURCE_2",
+      "abs_spearman": 0.1534
+    },
+    {
+      "feature": "DAYS_BIRTH",
+      "abs_spearman": 0.0809
+    },
+    {
+      "feature": "REGION_RATING_CLIENT",
+      "abs_spearman": 0.0622
+    },
+    {
+      "feature": "REGION_RATING_CLIENT_W_CITY",
+      "abs_spearman": 0.0619
+    },
+    {
+      "feature": "DAYS_LAST_PHONE_CHANGE",
+      "abs_spearman": 0.0595
+    },
+    {
+      "feature": "OWN_CAR_AGE",
+      "abs_spearman": 0.0549
+    },
+    {
+      "feature": "REG_CITY_NOT_WORK_CITY",
+      "abs_spearman": 0.0505
+    },
+    {
+      "feature": "DAYS_ID_PUBLISH",
+      "abs_spearman": 0.0504
+    },
+    {
+      "feature": "FLAG_EMP_PHONE",
+      "abs_spearman": 0.0472
+    },
+    {
+      "feature": "FLOORSMAX_MEDI",
+      "abs_spearman": 0.0453
+    },
+    {
+      "feature": "FLOORSMAX_MODE",
+      "abs_spearman": 0.0447
+    },
+    {
+      "feature": "FLOORSMAX_AVG",
+      "abs_spearman": 0.0442
+    },
+    {
+      "feature": "REG_CITY_NOT_LIVE_CITY",
+      "abs_spearman": 0.0442
+    }
+  ]
+}
